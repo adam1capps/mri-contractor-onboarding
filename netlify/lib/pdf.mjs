@@ -92,7 +92,7 @@ export async function buildAgreementPdf(opts) {
     ['Training date', t.training_date ? String(t.training_date).slice(0, 10) : 'TBD'],
     ['Trainer', t.trainer || 'ReDry'],
     ['Package', t.package || ''],
-    ['Format', t.format === 'nashville' ? 'Nashville (ReDry facility)' : 'On site at client'],
+    ['Format', t.format === 'nashville' ? 'MRI Mondays (Nashville)' : 'On site at client'],
     ['Provider', 'ReDry LLC'],
   ];
   for (const [k, v] of metaPairs) {

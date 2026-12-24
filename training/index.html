@@ -36,9 +36,8 @@ NEON SCHEMA (canonical copy: db/schema.sql)
             training_date, meet_location, trainer, package,
             format, status, created_at)
             /* format: 'onsite' = trainer travels to contractor
-               (this build). 'nashville' render comes later:
-               travel/hotel info, ReDry facility address, roof
-               provided by ReDry, adjusted cancellation terms. */
+               (this build). 'nashville' = MRI Mondays, the monthly
+               Nashville class; training_date is the class Monday. */
   agreements(id, training_id, signer_name, signer_title,
              signer_email, sig_type, sig_data, ip, user_agent,
              terms_version, signed_at, pdf_url)
@@ -59,9 +58,11 @@ ENDPOINTS (implemented as Netlify Functions v2 in netlify/functions/)
 FORMAT RENDERS
   trainings.format = 'onsite' (default) or 'nashville'. The server's
   format governs a real training; ?format=nashville previews the
-  Nashville render on the demo page only (travel/hotel prep, ReDry
-  facility, roof provided by ReDry, adjusted day-of cancellation).
-  Nashville policy copy is DRAFT and needs Adam's sign-off.
+  Nashville render on the demo page only. Nashville = MRI Mondays: an
+  optional Sunday dinner, Monday at ABC Supply, Tuesday at the ReDry
+  office, with every date worked out from the class Monday.
+  The Training Agreement text is still the on-site text. Sections 03,
+  05(d) and 08 need Adam's approved MRI Mondays wording.
 
 DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   Tokens are mirrored from the Connect app stylesheet at
@@ -217,6 +218,11 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   .t-time{font-size:10.5px;font-weight:800;letter-spacing:.8px;color:var(--green);text-transform:uppercase}
   .t-row h3{font-size:16px;font-weight:700;letter-spacing:-.2px;color:var(--navy);margin:3px 0 3px}
   .t-row p{font-size:14px;color:var(--gray-600);max-width:60ch}
+  .t-day{margin:30px 0 14px}
+  .t-day:first-child{margin-top:0}
+  .t-day h3{font-size:17px;font-weight:700;letter-spacing:-.2px;color:var(--navy)}
+  .t-day p{font-size:13.5px;color:var(--gray-600)}
+  .prep-item ul{margin:4px 0 0 18px;font-size:14px;color:var(--gray-600)}
 
   /* After list */
   .after{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -439,14 +445,14 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
       </div>
       <div class="prep-item">
         <span class="sq"></span>
-        <div>
+        <div id="prepPpe">
           <h3>Equipment and PPE</h3>
           <p>Each trainee brings a qualifying moisture detection device. We'll send the specifications ahead of time; limited loaner devices may be available but are not guaranteed. On the roof: non-slip footwear for everyone, and fall protection wherever OSHA, local law, or your trainer requires it.</p>
         </div>
       </div>
       <div class="prep-item">
         <span class="sq"></span>
-        <div>
+        <div id="prepCrew">
           <h3>Confirm your crew</h3>
           <p>Tell us exactly who is training. Every participant signs a short field waiver before we step on a roof. You'll add your crew right on this page after the agreement below is signed, and each person gets their own signing link.</p>
         </div>
@@ -456,9 +462,9 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
 
   <!-- B: TRAINING DAY -->
   <section class="block" id="day">
-    <div class="sec-head"><span class="grid-ref">B2</span><h2>How training day runs</h2></div>
-    <p class="sec-sub">One day, two halves: classroom in the morning, your roof in the afternoon.</p>
-    <div class="timeline">
+    <div class="sec-head"><span class="grid-ref">B2</span><h2 id="dayH">How training day runs</h2></div>
+    <p class="sec-sub" id="daySub">One day, two halves: classroom in the morning, your roof in the afternoon.</p>
+    <div class="timeline" id="dayTimeline">
       <div class="t-row">
         <span class="t-time">8:00 AM</span>
         <h3>Meet and set up</h3>
@@ -509,8 +515,8 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
       <div class="tier ok">
         <span class="sq2"></span>
         <div>
-          <h3>Weather, with 48-hour notice</h3>
-          <p>Free. We reschedule as soon as possible.</p>
+          <h3 id="weatherH">Weather, with 48-hour notice</h3>
+          <p id="weatherP">Free. We reschedule as soon as possible.</p>
         </div>
       </div>
       <div class="tier warn">
@@ -837,40 +843,99 @@ let TRAINING_FORMAT = (IS_DEMO && qs.get('format') === 'nashville') ? 'nashville
    contractor can ever see another company's name in the page shell. */
 const DEMO_TRAINING = {
   company: 'Sample Roofing Co.',
-  training_date: '2026-08-13',
-  meet_location: "8:00 AM, the contractor's office",
+  training_date: TRAINING_FORMAT === 'nashville' ? '2027-01-25' : '2026-08-13',
+  meet_location: TRAINING_FORMAT === 'nashville' ? '8:00 AM, ABC Supply off Elm Hill' : "8:00 AM, the contractor's office",
   trainer: 'Adam Capps',
   package: 'Professional',
   format: TRAINING_FORMAT,
   agreement_signed: false,
 };
 
-/* ── Nashville format render ───────────── */
-function renderNashville() {
-  /* Street address of the ReDry facility gets injected server-side. */
-  document.getElementById('metaMeet').textContent = '8:00 AM, ReDry Training Facility';
-  const loc = document.createElement('div');
-  loc.className = 'cell';
-  loc.innerHTML = '<span class="k">Location</span><span class="v">Nashville, TN</span>';
-  document.getElementById('metaGrid').appendChild(loc);
+/* ── Nashville format render (MRI Mondays) ─ */
+const NASHVILLE_MEET = '8:00 AM, ABC Supply off Elm Hill';
+/* What the admin form filled in before MRI Mondays. It names the wrong place
+   for Monday morning, so a training still holding it shows the current one. */
+const NASHVILLE_MEET_OLD = '8:00 AM, ReDry Training Facility';
+
+/* training_date is the class Monday; everything else is counted from it.
+   With no date yet the page falls back to weekday names. */
+function nashvilleDates(iso) {
+  const at = (days, opts) => {
+    const d = new Date(iso + 'T12:00:00');
+    d.setDate(d.getDate() + days);
+    return d.toLocaleDateString('en-US', opts);
+  };
+  const long = { weekday: 'long', month: 'long', day: 'numeric' };
+  if (!iso) {
+    return { dinner: 'Sunday', day1: 'Monday', day2: 'Tuesday', range: 'TBD', saveBy: '', closes: '' };
+  }
+  const year = iso.slice(0, 4);
+  return {
+    dinner: at(-1, long),
+    day1: at(0, long),
+    day2: at(1, long),
+    range: at(0, { month: 'short', day: 'numeric' }) + ' and ' + at(1, { month: 'short', day: 'numeric' }) + ', ' + year,
+    saveBy: at(-14, long),
+    closes: at(-3, long),
+  };
+}
+
+function renderNashville(iso) {
+  const d = nashvilleDates(iso);
+  const set = (id, text) => { document.getElementById(id).textContent = text; };
+  const day = (when, where) => '<div class="t-day"><h3>' + when + '</h3><p>' + where + '</p></div>';
+  const row = (time, title, text) =>
+    '<div class="t-row"><span class="t-time">' + time + '</span><h3>' + title + '</h3>' +
+    (text ? '<p>' + text + '</p>' : '') + '</div>';
+
+  document.querySelector('#companyView .eyebrow').textContent = 'MRI Mondays';
+  set('metaDate', d.range);
+  if (!document.getElementById('metaLocation')) {
+    const loc = document.createElement('div');
+    loc.className = 'cell';
+    loc.innerHTML = '<span class="k">Location</span><span class="v" id="metaLocation">Nashville, TN</span>';
+    document.getElementById('metaGrid').appendChild(loc);
+  }
+
   document.getElementById('prepRoofs').innerHTML =
     '<h3>Book your travel</h3>' +
-    '<p>This training runs at the ReDry facility in Nashville, TN. Book flights and a hotel nearby; we will send a short list of recommended hotels close to the facility. Plan to arrive the evening before so we can start at 8:00 AM sharp. The training roof is provided by ReDry, so there is nothing to line up on your end.</p>' +
-    '<span class="chip">Book at least 2 weeks out</span>';
+    '<p>You cover your flight, your hotel and your morning transportation to each day\'s location. Class starts at 8:00 AM on ' + d.day1 +
+    ' and wraps up by 1:30 PM on ' + d.day2 + '. Come in by the evening of ' + d.dinner + ' if you want to make the optional dinner.</p>';
   document.getElementById('prepRoom').innerHTML =
-    '<h3>Training room is covered</h3>' +
-    '<p>The classroom, the TV, and the 4x8 insulation and membrane layout are all set up at the ReDry facility. Just bring your crew.</p>';
-  document.getElementById('tMeetP').textContent =
-    'We meet at the ReDry Training Facility in Nashville. Coffee helps.';
-  document.getElementById('tRoofH').textContent = 'Roof scanning at the ReDry training roof';
-  document.getElementById('tRoofP').textContent =
-    'We head up to the training roof at the ReDry facility and apply everything with live data. Walking a real grid, taking real readings, building your scanning rhythm.';
-  document.getElementById('dayofP').textContent =
-    'If your crew does not arrive at the facility and training cannot happen for any reason, a new date is set and the full cost of the training is repaid.';
-  document.getElementById('policyNote').textContent =
-    'This policy comes from experience. Clear communication keeps everything running smoothly. For Nashville trainings, travel and lodging are booked and paid by you and are not refunded by ReDry if a session is rescheduled.';
+    '<h3>Pack for class</h3>' +
+    '<ul><li>Your Roof MRI Tramex kit. You can check it or carry it on.</li>' +
+    '<li>A computer for taking notes.</li>' +
+    '<li>Clothes you\'re comfortable in outside.</li></ul>';
+  document.getElementById('prepPpe').innerHTML =
+    '<h3>Safety gear</h3>' +
+    '<p>On the roof: non-slip footwear for everyone, and fall protection wherever OSHA, local law, or your trainer requires it.</p>';
+  document.getElementById('prepCrew').innerHTML =
+    '<h3>Confirm your crew</h3>' +
+    '<p>Tell us exactly who is training. Every participant signs a short field waiver before we step on a roof. You\'ll add your crew right on this page after the agreement below is signed, and each person gets their own signing link.</p>' +
+    '<p>Bringing someone else? Sign them up at least two weeks before class' + (d.saveBy ? ', by ' + d.saveBy + ',' : '') +
+    ' to save their spot. Sign-ups close three days before' + (d.closes ? ', on ' + d.closes : '') + '.</p>';
+
+  set('dayH', 'How the training runs');
+  set('daySub', 'Two days of class, plus an optional dinner the night before.');
+  document.getElementById('dayTimeline').innerHTML =
+    day(d.dinner + ' (optional)', 'ReDry facility') +
+    row('Evening', 'Dinner and a ReDry deep dive', 'BBQ and a chance to meet each other.') +
+    day(d.day1, 'ABC Supply off Elm Hill, Nashville') +
+    row('8:00 to 8:30 AM', 'Breakfast', 'Fruit and pastries.') +
+    row('8:30 AM to 12:30 PM', 'Classroom and equipment training',
+      'Includes time in the warehouse working with materials and getting familiar with the equipment. We break around 10:00 AM for a 30-minute tour of the ABC facility.') +
+    row('12:30 to 1:30 PM', 'Lunch', '') +
+    row('2:00 to 5:30 PM', 'Scanning roofs', 'Your ride to the roofs is covered, by Uber Black.') +
+    day(d.day2, 'ReDry office') +
+    row('8:00 to 8:30 AM', 'Breakfast', 'Chick-fil-A biscuits.') +
+    row('8:30 to 10:00 AM', 'Sales process and ReDry Q&amp;A', '') +
+    row('10:30 AM to 1:00 PM', 'Scan another roof, start to finish', 'We take this one all the way through so you get an example report.') +
+    row('1:00 to 1:30 PM', 'Wrap up', '');
+
+  set('weatherH', 'Rain or snow');
+  set('weatherP', 'If it looks like weather will shut us out, we push the class two weeks or give you a credit for training on another last Monday of the month.');
 }
-if (TRAINING_FORMAT === 'nashville') renderNashville();
+if (TRAINING_FORMAT === 'nashville') renderNashville('');
 
 /* ── Accordion ─────────────────────────── */
 document.querySelectorAll('.acc-btn').forEach(btn => {
@@ -1345,10 +1410,6 @@ if (WAIVER_PTK || location.hash === '#waiver') openWaiverView();
 
 /* ── Server hydration ──────────────────── */
 function applyTraining(t) {
-  if (t.format === 'nashville' && TRAINING_FORMAT !== 'nashville') {
-    TRAINING_FORMAT = 'nashville';
-    renderNashville();
-  }
   const date = String(t.training_date || '').slice(0, 10);
   const dateLabel = date
     ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
@@ -1360,6 +1421,13 @@ function applyTraining(t) {
      training whose columns are empty. */
   document.getElementById('metaDate').textContent = dateLabel || 'TBD';
   document.getElementById('metaMeet').textContent = t.meet_location || 'TBD';
+  if (t.format === 'nashville') {
+    TRAINING_FORMAT = 'nashville';
+    renderNashville(date);
+    if (!t.meet_location || t.meet_location === NASHVILLE_MEET_OLD) {
+      document.getElementById('metaMeet').textContent = NASHVILLE_MEET;
+    }
+  }
   document.getElementById('metaTrainer').textContent = t.trainer || 'TBD';
   document.getElementById('metaPackage').textContent = t.package || 'TBD';
   document.getElementById('signHint').textContent =

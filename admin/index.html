@@ -225,7 +225,7 @@ Design tokens mirror the Roof MRI Connect app; no em dashes in copy.
 
       <div class="seg" id="fmtSeg" role="group" aria-label="Training format">
         <button type="button" class="active" data-fmt="onsite">On-site at contractor</button>
-        <button type="button" data-fmt="nashville">Nashville (ReDry facility)</button>
+        <button type="button" data-fmt="nashville">MRI Mondays (Nashville)</button>
       </div>
       <p class="format-hint" id="fmtHint">Trainer travels to the contractor. Their page asks for roof addresses and a training room.</p>
 
@@ -285,7 +285,7 @@ let format = 'onsite';
 /* ── Format segment ─────────────────────── */
 const FMT_HINTS = {
   onsite: "Trainer travels to the contractor. Their page asks for roof addresses and a training room.",
-  nashville: "Contractor travels to the ReDry facility. Their page shows travel and hotel prep, and the training roof is provided by ReDry."
+  nashville: "Contractor comes to the monthly Nashville class. Use the class Monday as the training date. Their page shows all three days, what to bring and what they cover."
 };
 $('fmtSeg').addEventListener('click', e => {
   const btn = e.target.closest('button[data-fmt]');
@@ -293,8 +293,8 @@ $('fmtSeg').addEventListener('click', e => {
   format = btn.dataset.fmt;
   document.querySelectorAll('#fmtSeg button').forEach(b => b.classList.toggle('active', b === btn));
   $('fmtHint').textContent = FMT_HINTS[format];
-  $('nMeet').value = format === 'nashville' ? '8:00 AM, ReDry Training Facility' : '';
-  $('nMeet').placeholder = format === 'nashville' ? '8:00 AM, ReDry Training Facility' : "8:00 AM, contractor's office";
+  $('nMeet').value = format === 'nashville' ? '8:00 AM, ABC Supply off Elm Hill' : '';
+  $('nMeet').placeholder = format === 'nashville' ? '8:00 AM, ABC Supply off Elm Hill' : "8:00 AM, contractor's office";
 });
 
 /* ── Clerk boot ─────────────────────────── */
@@ -645,7 +645,7 @@ function editPanel(t, row) {
     '<div><label>Training date</label><input data-f="training_date" type="date" value="' + esc(date) + '"></div>' +
     '<div><label>Format</label><select data-f="format">' +
       '<option value="onsite"' + (t.format !== 'nashville' ? ' selected' : '') + '>On-site at contractor</option>' +
-      '<option value="nashville"' + (t.format === 'nashville' ? ' selected' : '') + '>Nashville (ReDry facility)</option>' +
+      '<option value="nashville"' + (t.format === 'nashville' ? ' selected' : '') + '>MRI Mondays (Nashville)</option>' +
     '</select></div>' +
     '<div><label>Meet</label><input data-f="meet_location" value="' + esc(t.meet_location || '') + '"></div>' +
     '<div><label>Trainer</label><input data-f="trainer" value="' + esc(t.trainer || '') + '"></div>' +

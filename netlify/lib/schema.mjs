@@ -24,7 +24,7 @@ export const SCHEMA_STATEMENTS = [
   trainer       text,
   package       text,
   -- 'onsite'   = trainer travels to the contractor
-  -- 'nashville'= contractor travels to the ReDry facility (roof provided by ReDry)
+  -- 'nashville'= MRI Mondays, the monthly Nashville class; training_date is the Monday
   format        text not null default 'onsite' check (format in ('onsite', 'nashville')),
   status        text not null default 'booked',
   created_at    timestamptz not null default now()

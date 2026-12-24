@@ -24,7 +24,7 @@ function dateLabelOf(trainingDate) {
    the email gets the same branded explanation rather than a bare link. */
 function inviteEmail(t, link) {
   const nashvilleNote = t.format === 'nashville'
-    ? 'This training is hosted at the ReDry facility in Nashville, TN. Your page covers travel, hotels, and how the day runs.\n\n'
+    ? 'This is MRI Mondays, our Nashville class. Your page has the full schedule, what to bring and what to book.\n\n'
     : '';
   return {
     to: t.contact_email,
@@ -177,7 +177,7 @@ export default async (req) => {
   const trainer = String(body.trainer || '').trim() || 'Adam Capps';
   const pkg = String(body.package || '').trim() || 'Professional';
   const meetLocation = String(body.meet_location || '').trim()
-    || (format === 'nashville' ? '8:00 AM, ReDry Training Facility' : '8:00 AM, contractor\'s office');
+    || (format === 'nashville' ? '8:00 AM, ABC Supply off Elm Hill' : '8:00 AM, contractor\'s office');
   const sendInvite = body.send_email !== false;
 
   if (company.length < 2) return json({ error: 'company name is required' }, 400);
