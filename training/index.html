@@ -914,8 +914,11 @@ function nashvilleDates(iso) {
     return { month: '', dinner: 'Sunday', day1: 'Monday', day2: 'Tuesday', range: 'TBD', saveBy: '', closes: '' };
   }
   const year = iso.slice(0, 4);
-  /* 'Jan. 25th'. May is already the whole word, so it takes no period. */
-  const brief = days => at(days, { month: 'short', day: 'numeric' }).replace(/^(?!May)[A-Z][a-z]+/, '$&.');
+  /* '25th'. The headline already says the month, so it is named only when the
+     class runs into the next one (May 31st, then Jun. 1st). */
+  const sameMonth = days => at(days, { month: 'short' }) === at(0, { month: 'short' });
+  const brief = days => sameMonth(days) ? at(days, { day: 'numeric' })
+    : at(days, { month: 'short', day: 'numeric' }).replace(/^[A-Z][a-z]+/, '$&.');
   return {
     month: at(0, { month: 'long' }),
     year,
