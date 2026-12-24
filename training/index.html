@@ -398,39 +398,16 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   .foot-tag a{color:var(--gray-500);text-decoration:underline}
   .foot-tag a:hover{color:var(--navy)}
   /* ── MRI Mondays ────────────────────────────
-     The month is the thing people get wrong, so it is the largest type on the
-     page. White header, readable sizes, no small-caps labels. */
-  .mri header.site{background:var(--white);border-bottom:1px solid var(--gray-200)}
-  .mri .wordmark b{color:var(--navy)}
-  .mri .tagline{display:none}
-  .mri .site-inner{padding:15px 22px}
-  .mri .meta-card{background:var(--white);border:1px solid var(--gray-200);box-shadow:var(--shadow);padding:40px}
-  .mri .meta-card .eyebrow,.mri .grid-ref{display:none}
-  .mri .meta-card h1{color:var(--navy);margin-bottom:14px;letter-spacing:-1px;line-height:1}
+     Same look as the rest of the site. The month is the thing people get
+     wrong, so it is the largest type on the page, with the dates under it. */
+  .mri .meta-card h1{margin-bottom:16px}
   .mri .meta-card h1 span{display:block}
-  .mri .h-what{font-size:clamp(28px,5vw,44px)}
-  .mri .h-month{font-size:clamp(64px,13vw,124px);letter-spacing:-.035em;margin-top:4px}
-  .mri .h-month.long{font-size:clamp(50px,12vw,116px)}
-  .mri .h-dates{font-size:clamp(19px,2.9vw,26px);font-weight:700;color:var(--navy);line-height:1.3;text-wrap:balance}
-  .mri .h-for{font-size:clamp(18px,2.4vw,22px);font-weight:700;color:var(--gray-600);margin-top:6px}
-  .mri .meta-grid{gap:16px 36px;margin-top:24px}
-  .mri .meta-grid .cell{background:none;border:0;padding:0}
-  .mri .meta-grid .k{font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--gray-600)}
-  .mri .meta-grid .v{font-size:18px;font-weight:700;color:var(--navy)}
-  .mri .lede{color:var(--gray-600);font-size:16px}
-  .mri .sec-head h2{font-size:26px}
-  .mri .sec-sub,.mri .plain{font-size:16px}
-  .mri .sec-sub{color:var(--gray-600)}
-  .mri .prep-item h3,.mri .t-row h3,.mri .tier h3,.mri .after-item h3{font-size:18px}
-  .mri .prep-item p,.mri .prep-item ul,.mri .t-row p,.mri .t-day p,.mri .tier p,.mri .after-item p,.mri .acc-body-inner p,.mri .consent span,.mri .why-tip{font-size:16px;color:var(--gray-600)}
-  .mri .tier .linkish{font-size:16px}
-  .mri .t-day h3{font-size:22px;font-weight:800}
-  .mri .t-time{font-size:16px;letter-spacing:0;text-transform:none;color:var(--gray-700)}
-  .mri .acc-num{font-size:15px;width:28px}
-  .mri .field label,.mri .exec-grid .k,.mri .pad-label{font-size:15px;letter-spacing:0;text-transform:none;color:var(--gray-600)}
-  .mri .exec-grid .v,.mri .sign-note,.mri .hint{font-size:16px}
-  .mri .hint b{color:var(--navy)}
-  @media (max-width:560px){.mri .meta-card{padding:28px 20px}}
+  .mri .h-month{font-size:clamp(66px,13vw,124px);letter-spacing:-.04em;line-height:1;margin:2px 0 0 -.04em}
+  .mri .h-month.long{font-size:clamp(54px,12vw,116px)}
+  .mri .h-dates{font-size:clamp(19px,2.9vw,26px);font-weight:700;color:var(--white);line-height:1.3;margin-bottom:24px;text-wrap:balance}
+  .mri .h-for{font-size:clamp(17px,2.2vw,20px);font-weight:600;color:#ffffffd9;margin:-16px 0 24px}
+  @media (max-width:924px){.mri .site-inner{padding:15px 22px}}
+  @media (max-width:560px){.mri .meta-card{padding:32px 24px 28px}}
   .foot-legal{font-size:11px;color:var(--gray-400);max-width:420px;line-height:1.5}
 </style>
 </head>
@@ -946,6 +923,7 @@ function renderNashville(iso) {
     '<div class="t-row"><span class="t-time">' + time + '</span><h3>' + title + '</h3>' +
     (text ? '<p>' + text + '</p>' : '') + '</div>';
 
+  document.querySelector('#companyView .eyebrow').textContent = 'MRI Mondays';
   /* The month leads. Signing up for the wrong month costs someone a trip. */
   document.body.classList.add('mri');
   const h1 = document.getElementById('heroCompany');
