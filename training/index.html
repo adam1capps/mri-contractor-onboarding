@@ -1628,7 +1628,7 @@ function nextMondaysClass(today) {
 function showMondays() {
   const month = mondaysMatch[1] ? mondaysMatch[1].toUpperCase() : '';
   const classDay = month ? isoDay(lastMonday(MONDAYS_YEAR, MONDAYS_MONTHS.indexOf(month))) : nextMondaysClass(new Date());
-  document.title = nashvilleDates(classDay).month + ' MRI Training | Roof MRI';
+  document.title = 'MRI Training / ' + nashvilleDates(classDay).month;
   renderNashville(classDay);
   document.getElementById('metaMeet').textContent = NASHVILLE_MEET;
   ['metaTrainer', 'metaPackage'].forEach(id => { document.getElementById(id).parentElement.style.display = 'none'; });
