@@ -7,6 +7,7 @@ const KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oc
 const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const YEAR = 2027;
 const DAY = 86400000;
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
 function lastMonday(year, month) {
   const d = new Date(Date.UTC(year, month + 1, 0));
@@ -28,9 +29,9 @@ export function classFor(pathname, now = new Date()) {
 }
 
 export function retitle(html, monday) {
-  const label = d => NAMES[d.getUTCMonth()] + ' ' + d.getUTCDate();
+  const label = d => NAMES[d.getUTCMonth()] + ' ' + ordinal(d.getUTCDate());
   const title = 'MRI Training / ' + NAMES[monday.getUTCMonth()];
-  const text = 'Monday, ' + label(monday) + ' and Tuesday, ' + label(new Date(monday.getTime() + DAY)) + ', ' + monday.getUTCFullYear() + '. Nashville, TN.';
+  const text = 'Monday, ' + label(monday) + ' and Tuesday, ' + label(new Date(monday.getTime() + DAY)) + '. Nashville, TN.';
   return html
     .replace(/<title>[^<]*<\/title>/, '<title>' + title + '</title>')
     .replace(/(<meta name="description" content=")[^"]*/, '$1' + text)

@@ -397,6 +397,7 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   .foot-tag{font-size:12px;color:var(--gray-400);margin-top:4px}
   .foot-tag a{color:var(--gray-500);text-decoration:underline}
   .foot-tag a:hover{color:var(--navy)}
+  sup{font-size:.6em;line-height:0;vertical-align:baseline;position:relative;top:-.5em}
   /* ── MRI Mondays ────────────────────────────
      Same look as the rest of the site. The month is the thing people get
      wrong, so it is the largest type on the page, with the dates under it. */
@@ -890,11 +891,20 @@ const NASHVILLE_MEET_OLD = '8:00 AM, ReDry Training Facility';
 
 /* training_date is the class Monday; everything else is counted from it.
    With no date yet the page falls back to weekday names. */
+/* Dates always carry their ending, raised: January 25th, never January 25.
+   Returns HTML, so set it with innerHTML. */
+function ordinalEnding(n) {
+  return n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+}
+function withEnding(text) {
+  return text.replace(/\b\d{1,2}(?!\d)/, n => n + '<sup>' + ordinalEnding(Number(n)) + '</sup>');
+}
 function nashvilleDates(iso) {
   const at = (days, opts) => {
     const d = new Date(iso + 'T12:00:00');
     d.setDate(d.getDate() + days);
-    return d.toLocaleDateString('en-US', opts);
+    const text = d.toLocaleDateString('en-US', opts);
+    return opts.day ? withEnding(text) : text;
   };
   const long = { weekday: 'long', month: 'long', day: 'numeric' };
   if (!iso) {
@@ -935,10 +945,10 @@ function renderNashville(iso) {
     dates.className = 'h-dates';
     h1.after(dates);
   }
-  dates.textContent = d.month ? d.day1 + ' and ' + d.day2 + ', ' + d.year : '';
+  dates.innerHTML = d.month ? d.day1 + ' and ' + d.day2 : '';
   document.getElementById('metaDate').parentElement.style.display = 'none';
   document.querySelector('#before .sec-sub').textContent = 'Four things to knock out before class.';
-  set('metaDate', d.range);
+  document.getElementById('metaDate').innerHTML = d.range;
   if (!document.getElementById('metaLocation')) {
     const loc = document.createElement('div');
     loc.className = 'cell';
@@ -1482,14 +1492,14 @@ if (WAIVER_PTK || (!IS_MONDAYS && location.hash === '#waiver')) openWaiverView()
 function applyTraining(t) {
   const date = String(t.training_date || '').slice(0, 10);
   const dateLabel = date
-    ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+    ? withEnding(new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))
     : '';
   document.title = 'Your Roof MRI Certification Training | ' + t.company;
   document.getElementById('heroCompany').textContent = t.company;
   /* Always assign. Guarding on truthiness would leave the placeholder (or, before
      this page was neutralized, another contractor's details) on screen for any
      training whose columns are empty. */
-  document.getElementById('metaDate').textContent = dateLabel || 'TBD';
+  document.getElementById('metaDate').innerHTML = dateLabel || 'TBD';
   document.getElementById('metaMeet').textContent = t.meet_location || 'TBD';
   if (t.format === 'nashville') {
     TRAINING_FORMAT = 'nashville';
@@ -1515,12 +1525,12 @@ function applyTraining(t) {
   if (t.format === 'nashville' && date) {
     const c = nashvilleDates(date);
     const cls = document.createElement('b');
-    cls.textContent = 'You are signing for the ' + c.month + ' class: ' + c.day1 + ' and ' + c.day2 + ', ' + c.year + '. ';
+    cls.innerHTML = 'You are signing for the ' + c.month + ' class: ' + c.day1 + ' and ' + c.day2 + ', ' + c.year + '. ';
     document.getElementById('signHint').prepend(cls);
   }
   document.getElementById('fCompany').value = t.company;
   document.getElementById('waiverMeta').textContent =
-    (t.company + ' · Training date ' + dateLabel + ' · ReDry LLC').toUpperCase();
+    (t.company + ' · Training date ' + dateLabel.replace(/<[^>]*>/g, '') + ' · ReDry LLC').toUpperCase();
   /* The agreement text lives in this page and the version is checked by the
      server at submit time. If the two ever drift, every signature would be
      rejected with no explanation, so stop here and say so plainly rather than

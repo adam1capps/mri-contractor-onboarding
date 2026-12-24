@@ -477,7 +477,10 @@ $('btnSwitch').addEventListener('click', () => clerk.signOut());
 
 /* ── Create training ────────────────────── */
 function fmtDate(d) {
-  return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const day = new Date(d + 'T12:00:00');
+  const n = day.getDate();
+  const end = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+  return day.toLocaleDateString('en-US', { weekday: 'short' }) + ', ' + day.toLocaleDateString('en-US', { month: 'short' }) + ' ' + n + end + ', ' + day.getFullYear();
 }
 $('btnCreate').addEventListener('click', () => createTraining(false));
 async function createTraining(allowDuplicate) {
