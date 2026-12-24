@@ -1,9 +1,18 @@
 /* Canonical agreement terms, shared by the API functions (PDF generation,
    version checks). This text must stay in sync with training/index.html.
    Bump TERMS_VERSION whenever the terms change; every signature stores the
-   version it was executed against. */
+   version it was executed against.
+
+   Nashville trainings (MRI Mondays) sign the same agreement with three
+   passages replaced, under their own version. Ask for the text and version by
+   format: agreementSections(format) and termsVersion(format). */
 
 export const TERMS_VERSION = '2026-07-03.1';
+export const NASHVILLE_TERMS_VERSION = '2026-12-24.1-nashville';
+
+export function termsVersion(format) {
+  return format === 'nashville' ? NASHVILLE_TERMS_VERSION : TERMS_VERSION;
+}
 
 export const AGREEMENT_TITLE = 'Roof MRI Certification Training Agreement';
 
@@ -89,3 +98,21 @@ export const AGREEMENT_SECTIONS = [
     ],
   },
 ];
+
+/* Keyed by section number, then by the run-in heading ('' when it has none). */
+export const NASHVILLE_TERMS = {
+  '03': { '': 'ReDry will arrange the commercial flat or low-slope roofs used for field training. Client is not required to provide a roof list.' },
+  '05': { '(d) On-Site Safety Procedures': 'ReDry will arrange roof access for field training. ReDry may delay or cancel field activities due to unsafe conditions, including inclement weather.' },
+  '08': { '': 'If rain or snow is expected to prevent the training, ReDry will move the class two weeks or issue Client a credit toward training on another last Monday of the month. Cancellations inside of 48 hours will incur a $500 re-booking fee per person. If the trainer arrives on the scheduled date and training cannot proceed for any reason attributable to Client, a new date must be set and Client must repay the full cost of the training.' },
+};
+
+export function agreementSections(format) {
+  if (format !== 'nashville') return AGREEMENT_SECTIONS;
+  return AGREEMENT_SECTIONS.map(section => ({
+    ...section,
+    body: section.body.map(block => ({
+      ...block,
+      text: NASHVILLE_TERMS[section.num]?.[block.sub || ''] ?? block.text,
+    })),
+  }));
+}

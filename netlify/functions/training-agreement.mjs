@@ -1,5 +1,5 @@
 import { getSql, json, clientMeta, publicHandler } from '../lib/db.mjs';
-import { TERMS_VERSION } from '../lib/terms.mjs';
+import { termsVersion } from '../lib/terms.mjs';
 import { buildAgreementPdf } from '../lib/pdf.mjs';
 import { sendEmail, notifyRecipients } from '../lib/email.mjs';
 
@@ -39,12 +39,15 @@ export default publicHandler(async (req, context) => {
   if (sigType === 'draw' && !sigData.startsWith('data:image/png;base64,')) {
     return json({ error: 'drawn signature must be a PNG data URL' }, 400);
   }
-  if (body.terms_version !== TERMS_VERSION) {
-    return json({ error: 'terms version mismatch, reload the page to get the current agreement' }, 409);
-  }
-
   const [training] = await sql`select * from trainings where token = ${token}`;
   if (!training) return json({ error: 'training not found' }, 404);
+
+  /* The terms depend on the format, so the version is checked once the
+     training is known. */
+  const version = termsVersion(training.format);
+  if (body.terms_version !== version) {
+    return json({ error: 'terms version mismatch, reload the page to get the current agreement' }, 409);
+  }
 
   /* One executed agreement per training. Without this, two officers at the
      contractor (or one person who signs again before hydration lands) produce
@@ -67,7 +70,7 @@ export default publicHandler(async (req, context) => {
     insert into agreements
       (training_id, signer_name, signer_title, signer_email, sig_type, sig_data, ip, user_agent, terms_version)
     values
-      (${training.id}, ${signerName}, ${signerTitle}, ${signerEmail}, ${sigType}, ${sigData}, ${ip}, ${userAgent}, ${TERMS_VERSION})
+      (${training.id}, ${signerName}, ${signerTitle}, ${signerEmail}, ${sigType}, ${sigData}, ${ip}, ${userAgent}, ${version})
     returning id, signed_at`;
   await sql`update trainings set status = 'agreement_signed' where id = ${training.id}`;
 
@@ -84,7 +87,7 @@ export default publicHandler(async (req, context) => {
       signedAt,
       ip,
       userAgent,
-      termsVersion: TERMS_VERSION,
+      termsVersion: version,
     });
     const dateLabel = training.training_date
       ? String(training.training_date).slice(0, 10)
@@ -113,7 +116,7 @@ export default publicHandler(async (req, context) => {
       subject: `Agreement signed: ${training.company} (${dateLabel})`,
       text:
         `${signerName} (${signerTitle}, ${signerEmail}) executed the Training Agreement ` +
-        `for ${training.company}.\n\nSigned at: ${signedAt}\nTerms version: ${TERMS_VERSION}\n` +
+        `for ${training.company}.\n\nSigned at: ${signedAt}\nTerms version: ${version}\n` +
         `IP: ${ip || 'unavailable'}\nToken: ${token}`,
     });
   } catch (err) {
@@ -123,7 +126,7 @@ export default publicHandler(async (req, context) => {
   return json({
     ok: true,
     signed_at: agreement.signed_at,
-    terms_version: TERMS_VERSION,
+    terms_version: version,
     emailed,
   });
 });

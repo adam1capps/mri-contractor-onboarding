@@ -86,9 +86,13 @@ on existing data are applied separately and reported, never fatal.
   path; a real delete needs the constraint changed first.
 - **Waivers store no terms version,** unlike the company agreement. Needs a column before it
   can be recorded.
-- **Nashville copy is DRAFT** and needs Adam's sign-off; the facility street address still
-  has to be injected. Open question: whether Agreement Section 03 (roof list) should differ
-  for Nashville, since ReDry provides the roof.
+- **Nashville is MRI Mondays** (Dec 2026): the class on the last Monday of the month. Book it
+  with the class Monday as the training date; the page works out Sunday, Tuesday and the
+  sign-up dates from it. Street addresses are not on the page: the ABC Supply address is
+  unconfirmed.
+- **MRI Mondays has its own agreement wording** in Sections 03, 05(d) and 08, signed under
+  `NASHVILLE_TERMS_VERSION`. The text lives in `terms.mjs` and `training/index.html`;
+  `npm test` fails if the two differ.
 - **`jimmy-nunez-onboarding`** is a separate Netlify site (`jimmynunez.roof-mri.com`), the
   one-off-per-contractor pattern this site replaces. Folding it in means creating a training
   here and pointing or retiring that site.
