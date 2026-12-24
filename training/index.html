@@ -405,7 +405,10 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   .mri .meta-card h1 span{display:block}
   .mri .h-month{font-size:clamp(66px,13vw,124px);letter-spacing:-.04em;line-height:1;margin:-6px 0 0 -.04em}
   .mri .h-month.long{font-size:clamp(54px,12vw,116px)}
-  .mri .h-dates{font-size:clamp(19px,2.9vw,26px);font-weight:700;color:var(--white);line-height:1.3;margin-bottom:24px;text-wrap:balance}
+  .mri .h-dates{font-size:clamp(19px,2.9vw,26px);font-weight:700;color:var(--white);line-height:1.45;margin-bottom:24px;display:grid;grid-template-columns:max-content max-content 1fr;column-gap:.5em}
+  .mri .h-dates .d-row{display:contents}
+  .mri .h-dates .d-bar{opacity:.45;font-weight:400}
+  .mri .h-dates:empty{display:none}
   .mri .h-for{font-size:clamp(17px,2.2vw,20px);font-weight:600;color:#ffffffd9;margin:-16px 0 24px}
   @media (max-width:924px){.mri .site-inner{padding:15px 22px}}
   @media (max-width:560px){.mri .meta-card{padding:32px 24px 28px}}
@@ -911,9 +914,14 @@ function nashvilleDates(iso) {
     return { month: '', dinner: 'Sunday', day1: 'Monday', day2: 'Tuesday', range: 'TBD', saveBy: '', closes: '' };
   }
   const year = iso.slice(0, 4);
+  /* 'Jan. 25th'. May is already the whole word, so it takes no period. */
+  const brief = days => at(days, { month: 'short', day: 'numeric' }).replace(/^(?!May)[A-Z][a-z]+/, '$&.');
   return {
     month: at(0, { month: 'long' }),
     year,
+    short0: brief(-1),
+    short1: brief(0),
+    short2: brief(1),
     dinner: at(-1, long),
     day1: at(0, long),
     day2: at(1, long),
@@ -945,7 +953,8 @@ function renderNashville(iso) {
     dates.className = 'h-dates';
     h1.after(dates);
   }
-  dates.innerHTML = d.month ? d.day1 + ' and ' + d.day2 : '';
+  const when = (date, hours) => '<span class="d-row"><span>' + date + '</span><span class="d-bar">|</span><span>' + hours + '</span></span> ';
+  dates.innerHTML = d.month ? when(d.short0, '6-9pm (optional)') + when(d.short1, '8-5:30') + when(d.short2, '8-1:30') : '';
   document.getElementById('metaDate').parentElement.style.display = 'none';
   document.querySelector('#before .sec-sub').textContent = 'Four things to knock out before class.';
   document.getElementById('metaDate').innerHTML = d.range;
@@ -959,7 +968,7 @@ function renderNashville(iso) {
   document.getElementById('prepRoofs').innerHTML =
     '<h3>Book your travel</h3>' +
     '<p>You cover your flight, your hotel and your morning transportation to each day\'s location. Class starts at 8:00 AM on ' + d.day1 +
-    ' and wraps up by 1:30 PM on ' + d.day2 + '. Come in by the evening of ' + d.dinner + ' if you want to make the optional dinner.</p>';
+    ' and wraps up by 1:30 PM on ' + d.day2 + '. Come in by 6:00 PM on ' + d.dinner + ' if you want to make the optional dinner.</p>';
   document.getElementById('prepRoom').innerHTML =
     '<h3>Pack for class</h3>' +
     '<ul><li>Your Roof MRI Tramex kit. You can check it or carry it on.</li>' +
@@ -978,7 +987,7 @@ function renderNashville(iso) {
   set('daySub', 'Two days of class, plus an optional dinner the night before.');
   document.getElementById('dayTimeline').innerHTML =
     day(d.dinner + ' (optional)', 'ReDry facility') +
-    row('Evening', 'Dinner and a ReDry deep dive', 'BBQ and a chance to meet each other.') +
+    row('6:00 to 9:00 PM', 'Dinner and a ReDry deep dive', 'BBQ and a chance to meet each other.') +
     day(d.day1, 'ABC Supply off Elm Hill, Nashville') +
     row('8:00 to 8:30 AM', 'Breakfast', 'Fruit and pastries.') +
     row('8:30 AM to 12:30 PM', 'Classroom and equipment training',
