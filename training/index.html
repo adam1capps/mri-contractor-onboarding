@@ -222,6 +222,7 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   .t-day:first-child{margin-top:0}
   .t-day h3{font-size:17px;font-weight:700;letter-spacing:-.2px;color:var(--navy)}
   .t-day p{font-size:13.5px;color:var(--gray-600)}
+  .prep-item p + p{margin-top:8px}
   .prep-item ul{margin:4px 0 0 18px;font-size:14px;color:var(--gray-600)}
 
   /* After list */
@@ -874,7 +875,9 @@ function nashvilleDates(iso) {
     dinner: at(-1, long),
     day1: at(0, long),
     day2: at(1, long),
-    range: at(0, { month: 'short', day: 'numeric' }) + ' and ' + at(1, { month: 'short', day: 'numeric' }) + ', ' + year,
+    range: at(0, { month: 'short', day: 'numeric' }) + ' and '
+      + at(1, at(0, { month: 'short' }) === at(1, { month: 'short' }) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })
+      + ', ' + year,
     saveBy: at(-14, long),
     closes: at(-3, long),
   };
