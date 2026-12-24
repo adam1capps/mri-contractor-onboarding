@@ -845,14 +845,18 @@ const termsVersion = () => (TRAINING_FORMAT === 'nashville' ? NASHVILLE_TERMS_VE
    real tokens hydrate from GET /api/training/:token below. */
 const pathMatch = location.pathname.match(/^\/training\/([A-Za-z0-9][A-Za-z0-9-]*)(?:\/w\/([A-Za-z0-9][A-Za-z0-9-]*))?\/?$/);
 const qs = new URLSearchParams(location.search);
-const TRAINING_TOKEN = (pathMatch && pathMatch[1]) || qs.get('t') || 'demo-token';
-const WAIVER_PTK = (pathMatch && pathMatch[2]) || qs.get('ptk');
+/* /mondays is the public MRI Mondays page: the Nashville content with no
+   contractor on it. It has no training behind it, so nothing can be signed
+   there, and it is not the demo, which pretends to save. */
+const IS_MONDAYS = /^\/mondays\/?$/.test(location.pathname);
+const TRAINING_TOKEN = IS_MONDAYS ? 'mondays' : (pathMatch && pathMatch[1]) || qs.get('t') || 'demo-token';
+const WAIVER_PTK = IS_MONDAYS ? null : (pathMatch && pathMatch[2]) || qs.get('ptk');
 const IS_DEMO = TRAINING_TOKEN === 'demo-token';
 /* The format override is a preview affordance for the demo page only. On a real
    token it would show a contractor Nashville travel prep and unapproved draft
    cancellation terms while the agreement they sign still says otherwise, so the
    server's format is the only thing that can set it. */
-let TRAINING_FORMAT = (IS_DEMO && qs.get('format') === 'nashville') ? 'nashville' : 'onsite';
+let TRAINING_FORMAT = (IS_MONDAYS || (IS_DEMO && qs.get('format') === 'nashville')) ? 'nashville' : 'onsite';
 
 /* The demo contractor. Kept here rather than in the markup so no real
    contractor can ever see another company's name in the page shell. */
@@ -1363,7 +1367,7 @@ document.getElementById('backLink').addEventListener('click', e => {
   else document.body.classList.remove('show-waiver');
 });
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#waiver') openWaiverView();
+  if (!IS_MONDAYS && location.hash === '#waiver') openWaiverView();
   else if (!WAIVER_PTK) document.body.classList.remove('show-waiver');
 });
 
@@ -1444,7 +1448,7 @@ async function submitWaiver(p) {
 
 /* Arriving on a waiver link (/training/{token}/w/{ptk} or ?ptk=...) opens
    the waiver view directly; #waiver restores the preview after a reload. */
-if (WAIVER_PTK || location.hash === '#waiver') openWaiverView();
+if (WAIVER_PTK || (!IS_MONDAYS && location.hash === '#waiver')) openWaiverView();
 
 /* ── Server hydration ──────────────────── */
 function applyTraining(t) {
@@ -1533,7 +1537,41 @@ function showLoadError() {
   const anchor = document.getElementById('signCard') || document.getElementById('roster');
   if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(note, anchor);
 }
+/* Class is the last Monday of the month, starting January 25, 2027. The page
+   moves to the next class the day after the current one's Tuesday. */
+const FIRST_MONDAYS_CLASS = '2027-01-25';
+function nextMondaysClass(today) {
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  for (let m = 0; ; m++) {
+    const d = new Date(today.getFullYear(), today.getMonth() + m + 1, 0, 12);
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    const over = new Date(d);
+    over.setDate(over.getDate() + 2);
+    if (iso(d) >= FIRST_MONDAYS_CLASS && iso(today) < iso(over)) return iso(d);
+  }
+}
+function showMondays() {
+  document.title = 'MRI Mondays | Roof MRI Certification Training';
+  document.getElementById('heroCompany').textContent = 'Roof MRI Certification Training';
+  renderNashville(nextMondaysClass(new Date()));
+  document.getElementById('metaMeet').textContent = NASHVILLE_MEET;
+  ['metaTrainer', 'metaPackage'].forEach(id => { document.getElementById(id).parentElement.style.display = 'none'; });
+  document.querySelector('.lede').textContent =
+    'Done right, this training pays for itself immediately by delivering real value to your clients. Everything you need is on this page: how to prepare, how the training runs, what happens after, and the agreement you\'ll sign.';
+  const crew = document.querySelector('#prepCrew p');
+  crew.textContent = 'Tell us exactly who is training. Every participant signs a short field waiver before we step on a roof. You\'ll add your crew on your own training page after you sign the agreement, and each person gets their own signing link.';
+  document.querySelector('#agreement .sec-sub').textContent = 'Read each section here, then sign on your own training page. This is what protects both of us.';
+  document.getElementById('signCard').style.display = 'none';
+  const note = document.createElement('div');
+  note.className = 'plain';
+  note.style.marginTop = '20px';
+  note.innerHTML = '<b>Ready to sign?</b> Use the private link in your booking email. It opens your own training page, where you sign the agreement and add your crew. '
+    + 'Can\'t find it? Email <a href="mailto:adam@re-dry.com">adam@re-dry.com</a> and we\'ll resend it.';
+  document.getElementById('signCard').after(note);
+}
+
 async function hydrateTraining() {
+  if (IS_MONDAYS) { showMondays(); return; }
   if (IS_DEMO) { applyTraining(DEMO_TRAINING); return; }
   try {
     const res = await fetch('/api/training/' + TRAINING_TOKEN);

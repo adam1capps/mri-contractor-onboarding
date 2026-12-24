@@ -2,6 +2,9 @@
 # page. It used to 302 to /training/, which rendered the built-in demo, so the
 # front door showed one named customer's company, office and training date.
 
+# Public MRI Mondays page: the Nashville schedule and terms, nothing to sign.
+/mondays         /training/index.html  200
+
 # Personalized training pages: the page reads the token (and waiver token)
 # from the path and hydrates from GET /api/training/:token.
 /training/*/w/*  /training/index.html  200
