@@ -92,6 +92,8 @@ on existing data are applied separately and reported, never fatal.
   unconfirmed.
 - **`/mondays` is the public MRI Mondays page.** Same Nashville content with no contractor and
   no signing; it shows the next last-Monday class, starting January 25, 2027.
+  `/mondays-jan` to `/mondays-dec` are the same page fixed to that month's 2027 class
+  (`MONDAYS_YEAR` in `training/index.html`).
 - **MRI Mondays has its own agreement wording** in Sections 03, 05(d) and 08, signed under
   `NASHVILLE_TERMS_VERSION`. The text lives in `terms.mjs` and `training/index.html`;
   `npm test` fails if the two differ.

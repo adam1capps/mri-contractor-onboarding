@@ -3,7 +3,20 @@
 # front door showed one named customer's company, office and training date.
 
 # Public MRI Mondays page: the Nashville schedule and terms, nothing to sign.
+# One page per month for the 2027 classes; /mondays shows the next one.
 /mondays         /training/index.html  200
+/mondays-jan     /training/index.html  200
+/mondays-feb     /training/index.html  200
+/mondays-mar     /training/index.html  200
+/mondays-apr     /training/index.html  200
+/mondays-may     /training/index.html  200
+/mondays-jun     /training/index.html  200
+/mondays-jul     /training/index.html  200
+/mondays-aug     /training/index.html  200
+/mondays-sep     /training/index.html  200
+/mondays-oct     /training/index.html  200
+/mondays-nov     /training/index.html  200
+/mondays-dec     /training/index.html  200
 
 # Personalized training pages: the page reads the token (and waiver token)
 # from the path and hydrates from GET /api/training/:token.

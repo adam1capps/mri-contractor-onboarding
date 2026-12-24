@@ -848,7 +848,8 @@ const qs = new URLSearchParams(location.search);
 /* /mondays is the public MRI Mondays page: the Nashville content with no
    contractor on it. It has no training behind it, so nothing can be signed
    there, and it is not the demo, which pretends to save. */
-const IS_MONDAYS = /^\/mondays\/?$/.test(location.pathname);
+const mondaysMatch = location.pathname.match(/^\/mondays(?:-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))?\/?$/i);
+const IS_MONDAYS = Boolean(mondaysMatch);
 const TRAINING_TOKEN = IS_MONDAYS ? 'mondays' : (pathMatch && pathMatch[1]) || qs.get('t') || 'demo-token';
 const WAIVER_PTK = IS_MONDAYS ? null : (pathMatch && pathMatch[2]) || qs.get('ptk');
 const IS_DEMO = TRAINING_TOKEN === 'demo-token';
@@ -1537,23 +1538,36 @@ function showLoadError() {
   const anchor = document.getElementById('signCard') || document.getElementById('roster');
   if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(note, anchor);
 }
-/* Class is the last Monday of the month, starting January 25, 2027. The page
-   moves to the next class the day after the current one's Tuesday. */
+/* Class is the last Monday of the month, starting January 25, 2027.
+   /mondays-jan to /mondays-dec each hold that month's 2027 class. Plain
+   /mondays moves to the next class the day after the current one's Tuesday. */
+const MONDAYS_YEAR = 2027;
+const MONDAYS_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+function lastMonday(year, month) {
+  const d = new Date(year, month + 1, 0, 12);
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return d;
+}
+function isoDay(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
 const FIRST_MONDAYS_CLASS = '2027-01-25';
 function nextMondaysClass(today) {
-  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   for (let m = 0; ; m++) {
-    const d = new Date(today.getFullYear(), today.getMonth() + m + 1, 0, 12);
-    d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    const d = lastMonday(today.getFullYear(), today.getMonth() + m);
     const over = new Date(d);
     over.setDate(over.getDate() + 2);
-    if (iso(d) >= FIRST_MONDAYS_CLASS && iso(today) < iso(over)) return iso(d);
+    if (isoDay(d) >= FIRST_MONDAYS_CLASS && isoDay(today) < isoDay(over)) return isoDay(d);
   }
 }
 function showMondays() {
-  document.title = 'MRI Mondays | Roof MRI Certification Training';
+  const month = mondaysMatch[1] ? mondaysMatch[1].toUpperCase() : '';
+  const classDay = month ? isoDay(lastMonday(MONDAYS_YEAR, MONDAYS_MONTHS.indexOf(month))) : nextMondaysClass(new Date());
+  const name = 'MRI Mondays' + (month ? ': ' + month : '');
+  document.title = name + ' | Roof MRI Certification Training';
   document.getElementById('heroCompany').textContent = 'Roof MRI Certification Training';
-  renderNashville(nextMondaysClass(new Date()));
+  renderNashville(classDay);
+  document.querySelector('#companyView .eyebrow').textContent = name;
   document.getElementById('metaMeet').textContent = NASHVILLE_MEET;
   ['metaTrainer', 'metaPackage'].forEach(id => { document.getElementById(id).parentElement.style.display = 'none'; });
   document.querySelector('.lede').textContent =
