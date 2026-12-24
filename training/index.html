@@ -61,8 +61,8 @@ FORMAT RENDERS
   Nashville render on the demo page only. Nashville = MRI Mondays: an
   optional Sunday dinner, Monday at ABC Supply, Tuesday at the ReDry
   office, with every date worked out from the class Monday.
-  The Training Agreement text is still the on-site text. Sections 03,
-  05(d) and 08 need Adam's approved MRI Mondays wording.
+  Agreement Sections 03, 05(d) and 08 have MRI Mondays wording, signed
+  under NASHVILLE_TERMS_VERSION.
 
 DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   Tokens are mirrored from the Connect app stylesheet at
@@ -245,6 +245,10 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   .tier h3{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:2px}
   .tier p{font-size:14px;color:var(--gray-600)}
   .tier .amt{font-family:var(--mono);font-weight:700;color:var(--gray-800)}
+  .why{position:relative;display:inline-block}
+  .why-tip{display:none;position:absolute;left:0;bottom:calc(100% + 8px);z-index:5;width:min(300px,64vw);background:var(--white);border:1px solid var(--gray-200);border-radius:10px;box-shadow:0 8px 24px rgba(30,44,85,.14);padding:12px 14px;font-size:13px;line-height:1.5;color:var(--gray-700)}
+  .why.open .why-tip,.why button:focus-visible + .why-tip{display:block}
+  @media (hover:hover){.why:hover .why-tip{display:block}}
   .policy-note{margin-top:14px;font-size:13.5px;color:var(--gray-500);font-style:italic}
 
   /* Agreement accordion */
@@ -524,7 +528,7 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
         <span class="sq2"></span>
         <div>
           <h3>Cancellation inside 48 hours</h3>
-          <p>Life happens, but others are waiting on your date. A <span class="amt">$2,500</span> re-booking fee applies.</p>
+          <p id="lateP">Life happens, but others are waiting on your date. A <span class="amt">$2,500</span> re-booking fee applies.</p>
         </div>
       </div>
       <div class="tier stop">
@@ -581,7 +585,7 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
           <svg class="acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
         <div class="acc-body"><div class="acc-body-inner">
-          <p>No later than three (3) business days prior to field training, Client must provide a list of commercial flat or low-slope roofs for use in training. No shingle, metal, or steep-slope roofs will be accepted. Client is responsible for securing roof access and ensuring the roofs are safe for training. Failure to provide the roof list on time may result in cancellation or rescheduling of training.</p>
+          <p id="term03">No later than three (3) business days prior to field training, Client must provide a list of commercial flat or low-slope roofs for use in training. No shingle, metal, or steep-slope roofs will be accepted. Client is responsible for securing roof access and ensuring the roofs are safe for training. Failure to provide the roof list on time may result in cancellation or rescheduling of training.</p>
         </div></div>
       </div>
 
@@ -608,7 +612,7 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
           <p class="sub">(c) Required Personal Protective Equipment (PPE)</p>
           <p>Participants must wear appropriate PPE, including non-slip footwear. Fall protection gear must be used where required by OSHA, local law, or trainer instruction. Access to the roof will be denied to anyone lacking required gear.</p>
           <p class="sub">(d) On-Site Safety Procedures</p>
-          <p>Client must provide a safe roof access method (e.g. compliant ladder). ReDry may delay or cancel field activities due to unsafe conditions, including inclement weather.</p>
+          <p id="term05d">Client must provide a safe roof access method (e.g. compliant ladder). ReDry may delay or cancel field activities due to unsafe conditions, including inclement weather.</p>
           <p class="sub">(e) Age Requirement</p>
           <p>Participants must be 18 years of age or older.</p>
         </div></div>
@@ -640,7 +644,7 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
           <svg class="acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
         <div class="acc-body"><div class="acc-body-inner">
-          <p>Reschedules due to weather with at least 48 hours' notice are free of charge and will be rescheduled as soon as possible. Cancellations inside of 48 hours will incur a $2,500 re-booking fee. If the trainer arrives on the scheduled date and training cannot proceed for any reason attributable to Client, a new date must be set and Client must repay the full cost of the training.</p>
+          <p id="term08">Reschedules due to weather with at least 48 hours' notice are free of charge and will be rescheduled as soon as possible. Cancellations inside of 48 hours will incur a $2,500 re-booking fee. If the trainer arrives on the scheduled date and training cannot proceed for any reason attributable to Client, a new date must be set and Client must repay the full cost of the training.</p>
         </div></div>
       </div>
 
@@ -825,6 +829,15 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
 /* Terms version travels with every signature so you always know
    exactly which text a signer agreed to. Bump when terms change. */
 const TERMS_VERSION = "2026-07-03.1";
+/* MRI Mondays signs the same agreement with three passages replaced, under its
+   own version. Keep in step with netlify/lib/terms.mjs; npm test compares them. */
+const NASHVILLE_TERMS_VERSION = "2026-12-24.1-nashville";
+const NASHVILLE_TERMS = {
+  term03: 'ReDry will arrange the commercial flat or low-slope roofs used for field training. Client is not required to provide a roof list.',
+  term05d: 'ReDry will arrange roof access for field training. ReDry may delay or cancel field activities due to unsafe conditions, including inclement weather.',
+  term08: 'If rain or snow is expected to prevent the training, ReDry will move the class two weeks or issue Client a credit toward training on another last Monday of the month. Cancellations inside of 48 hours will incur a $500 re-booking fee per person. If the trainer arrives on the scheduled date and training cannot proceed for any reason attributable to Client, a new date must be set and Client must repay the full cost of the training.',
+};
+const termsVersion = () => (TRAINING_FORMAT === 'nashville' ? NASHVILLE_TERMS_VERSION : TERMS_VERSION);
 /* Token and waiver token come from the URL: /training/{token} and
    /training/{token}/w/{ptk} (Netlify rewrites in _redirects), with ?t= and
    ?ptk= fallbacks for local previews. demo-token renders the built-in demo;
@@ -937,7 +950,28 @@ function renderNashville(iso) {
 
   set('weatherH', 'Rain or snow');
   set('weatherP', 'If it looks like weather will shut us out, we push the class two weeks or give you a credit for training on another last Monday of the month.');
+  document.getElementById('lateP').innerHTML =
+    'Life happens, but others are waiting on your date. A <span class="amt">$500</span> re-booking fee per person applies. ' +
+    '<span class="why"><button class="linkish" id="whyBtn" type="button" aria-expanded="false" aria-describedby="whyTip">Learn why</button>' +
+    '<span class="why-tip" id="whyTip" role="tooltip">By then your transportation is set up, your food is ordered, and additional speakers and trainers are arranged. The fee covers those costs.</span></span>';
+  Object.keys(NASHVILLE_TERMS).forEach(id => set(id, NASHVILLE_TERMS[id]));
 }
+/* "Learn why" opens on hover or keyboard focus, and on tap where there is no
+   hover. Delegated, because the render above can run more than once. */
+document.addEventListener('click', e => {
+  const btn = document.getElementById('whyBtn');
+  if (!btn) return;
+  const open = e.target === btn && !btn.parentElement.classList.contains('open');
+  btn.parentElement.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open);
+});
+document.addEventListener('keydown', e => {
+  const btn = document.getElementById('whyBtn');
+  if (e.key !== 'Escape' || !btn) return;
+  btn.parentElement.classList.remove('open');
+  btn.setAttribute('aria-expanded', 'false');
+  if (document.activeElement === btn) btn.blur();
+});
 if (TRAINING_FORMAT === 'nashville') renderNashville('');
 
 /* ── Accordion ─────────────────────────── */
@@ -1126,7 +1160,7 @@ btnSign.addEventListener('click', async () => {
     signer_email: fEmail.value.trim(),
     sig_type: sigMode,
     sig_data: sigMode === 'draw' ? padCompany.data() : typedName.value.trim(),
-    terms_version: TERMS_VERSION,
+    terms_version: termsVersion(),
     signed_at: new Date().toISOString()
     /* server adds: ip, user_agent; generates PDF; sends copy via email */
   };
@@ -1142,12 +1176,12 @@ btnSign.addEventListener('click', async () => {
   store(DRAFT_KEY, null);
   store(SIGNED_KEY, {
     signer: payload.signer_name, title: payload.signer_title,
-    when: new Date().toLocaleString(), version: TERMS_VERSION
+    when: new Date().toLocaleString(), version: termsVersion()
   });
   document.getElementById('rSigner').textContent = payload.signer_name;
   document.getElementById('rTitle').textContent = payload.signer_title;
   document.getElementById('rWhen').textContent = new Date().toLocaleString();
-  document.getElementById('rVersion').textContent = TERMS_VERSION;
+  document.getElementById('rVersion').textContent = termsVersion();
   if (result.demo) {
     document.querySelector('.exec-mail').textContent =
       'Demo mode: signature recorded locally only, no email sent. Next step: add your crew below so everyone can sign their field waiver before training day.';
@@ -1373,7 +1407,7 @@ btnWaiver.addEventListener('click', async () => {
     name: wName.value.trim(),
     sig_type: 'draw',
     sig_data: padWaiver.data(),
-    terms_version: TERMS_VERSION,
+    terms_version: termsVersion(),
     signed_at: new Date().toISOString()
   });
   if (!wResult || wResult.ok === false) {
@@ -1442,8 +1476,8 @@ function applyTraining(t) {
      server at submit time. If the two ever drift, every signature would be
      rejected with no explanation, so stop here and say so plainly rather than
      letting someone sign terms we would refuse to record. */
-  if (t.terms_version && t.terms_version !== TERMS_VERSION) {
-    console.error('terms version drift: page ' + TERMS_VERSION + ', server ' + t.terms_version);
+  if (t.terms_version && t.terms_version !== termsVersion()) {
+    console.error('terms version drift: page ' + termsVersion() + ', server ' + t.terms_version);
     showStaleTerms();
     return;
   }

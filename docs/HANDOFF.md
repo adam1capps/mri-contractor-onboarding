@@ -90,10 +90,9 @@ on existing data are applied separately and reported, never fatal.
   with the class Monday as the training date; the page works out Sunday, Tuesday and the
   sign-up dates from it. Street addresses are not on the page: the ABC Supply address is
   unconfirmed.
-- **The agreement still has on-site terms for Nashville.** Section 03 (client supplies roofs),
-  05(d) (client supplies roof access) and 08 (weather and cancellation) conflict with MRI
-  Mondays. They need Adam's approved wording, on the page, in `terms.mjs` and in the PDF,
-  with a `TERMS_VERSION` bump, before a Nashville contractor signs.
+- **MRI Mondays has its own agreement wording** in Sections 03, 05(d) and 08, signed under
+  `NASHVILLE_TERMS_VERSION`. The text lives in `terms.mjs` and `training/index.html`;
+  `npm test` fails if the two differ.
 - **`jimmy-nunez-onboarding`** is a separate Netlify site (`jimmynunez.roof-mri.com`), the
   one-off-per-contractor pattern this site replaces. Folding it in means creating a training
   here and pointing or retiring that site.

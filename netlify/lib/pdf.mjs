@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { AGREEMENT_TITLE, AGREEMENT_SECTIONS } from './terms.mjs';
+import { AGREEMENT_TITLE, agreementSections } from './terms.mjs';
 
 /* Executed-agreement PDF. Brand rules carry over from the page: white
    background, navy and green as text only, never fills. Trebuchet is not a
@@ -105,7 +105,7 @@ export async function buildAgreementPdf(opts) {
   y -= 14;
 
   // Sections
-  for (const section of AGREEMENT_SECTIONS) {
+  for (const section of agreementSections(t.format)) {
     ensure(40);
     page.drawText(section.num, { x: MARGIN, y: y - 11, size: 10, font: mono, color: GREEN });
     const titleLines = wrap(section.title, bold, 11.5, BODY_W - 26);
