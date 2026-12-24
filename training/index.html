@@ -1564,6 +1564,7 @@ function showMondays() {
   document.getElementById('signCard').style.display = 'none';
   const note = document.createElement('div');
   note.className = 'plain';
+  note.style.marginTop = '20px';
   note.innerHTML = '<b>Ready to sign?</b> Use the private link in your booking email. It opens your own training page, where you sign the agreement and add your crew. '
     + 'Can\'t find it? Email <a href="mailto:adam@re-dry.com">adam@re-dry.com</a> and we\'ll resend it.';
   document.getElementById('signCard').after(note);
