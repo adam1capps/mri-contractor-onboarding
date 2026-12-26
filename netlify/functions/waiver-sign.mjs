@@ -1,5 +1,6 @@
 import { getSql, json, clientMeta, publicHandler } from '../lib/db.mjs';
 import { sendEmail, notifyRecipients } from '../lib/email.mjs';
+import { longDate } from '../lib/dates.mjs';
 
 const MAX_SIG_BYTES = 2_000_000;
 
@@ -59,9 +60,7 @@ export default publicHandler(async (req, context) => {
   /* Notification is best effort; the signed waiver row is already stored. */
   if (allSigned) {
     try {
-      const dateLabel = participant.training_date
-        ? String(participant.training_date).slice(0, 10)
-        : 'TBD';
+      const dateLabel = longDate(participant.training_date, 'TBD');
       const base = (process.env.SITE_BASE_URL || process.env.URL || 'https://onboarding.roof-mri.com').replace(/\/$/, '');
       await sendEmail({
         to: notifyRecipients(),

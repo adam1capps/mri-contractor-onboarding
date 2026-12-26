@@ -397,6 +397,21 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   .foot-tag{font-size:12px;color:var(--gray-400);margin-top:4px}
   .foot-tag a{color:var(--gray-500);text-decoration:underline}
   .foot-tag a:hover{color:var(--navy)}
+  sup{font-size:.6em;line-height:0;vertical-align:baseline;position:relative;top:-.5em}
+  /* ── MRI Mondays ────────────────────────────
+     Same look as the rest of the site. The month is the thing people get
+     wrong, so it is the largest type on the page, with the dates under it. */
+  .mri .meta-card h1{margin-bottom:16px}
+  .mri .meta-card h1 span{display:block}
+  .mri .h-month{font-size:clamp(66px,13vw,124px);letter-spacing:-.04em;line-height:1;margin:-6px 0 0 -.04em}
+  .mri .h-month.long{font-size:clamp(54px,12vw,116px)}
+  .mri .h-dates{font-size:clamp(19px,2.9vw,26px);font-weight:700;color:var(--white);line-height:1.45;margin-bottom:24px;display:grid;grid-template-columns:max-content max-content 1fr;column-gap:.5em}
+  .mri .h-dates .d-row{display:contents}
+  .mri .h-dates .d-bar{opacity:.45;font-weight:400}
+  .mri .h-dates:empty{display:none}
+  .mri .h-for{font-size:clamp(17px,2.2vw,20px);font-weight:600;color:#ffffffd9;margin:-16px 0 24px}
+  @media (max-width:924px){.mri .site-inner{padding:15px 22px}}
+  @media (max-width:560px){.mri .meta-card{padding:32px 24px 28px}}
   .foot-legal{font-size:11px;color:var(--gray-400);max-width:420px;line-height:1.5}
 </style>
 </head>
@@ -848,7 +863,8 @@ const qs = new URLSearchParams(location.search);
 /* /mondays is the public MRI Mondays page: the Nashville content with no
    contractor on it. It has no training behind it, so nothing can be signed
    there, and it is not the demo, which pretends to save. */
-const IS_MONDAYS = /^\/mondays\/?$/.test(location.pathname);
+const mondaysMatch = location.pathname.match(/^\/mondays(?:-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))?\/?$/i);
+const IS_MONDAYS = Boolean(mondaysMatch);
 const TRAINING_TOKEN = IS_MONDAYS ? 'mondays' : (pathMatch && pathMatch[1]) || qs.get('t') || 'demo-token';
 const WAIVER_PTK = IS_MONDAYS ? null : (pathMatch && pathMatch[2]) || qs.get('ptk');
 const IS_DEMO = TRAINING_TOKEN === 'demo-token';
@@ -878,18 +894,37 @@ const NASHVILLE_MEET_OLD = '8:00 AM, ReDry Training Facility';
 
 /* training_date is the class Monday; everything else is counted from it.
    With no date yet the page falls back to weekday names. */
+/* Dates always carry their ending, raised: January 25th, never January 25.
+   Returns HTML, so set it with innerHTML. */
+function ordinalEnding(n) {
+  return n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+}
+function withEnding(text) {
+  return text.replace(/\b\d{1,2}(?!\d)/, n => n + '<sup>' + ordinalEnding(Number(n)) + '</sup>');
+}
 function nashvilleDates(iso) {
   const at = (days, opts) => {
     const d = new Date(iso + 'T12:00:00');
     d.setDate(d.getDate() + days);
-    return d.toLocaleDateString('en-US', opts);
+    const text = d.toLocaleDateString('en-US', opts);
+    return opts.day ? withEnding(text) : text;
   };
   const long = { weekday: 'long', month: 'long', day: 'numeric' };
   if (!iso) {
-    return { dinner: 'Sunday', day1: 'Monday', day2: 'Tuesday', range: 'TBD', saveBy: '', closes: '' };
+    return { month: '', dinner: 'Sunday', day1: 'Monday', day2: 'Tuesday', range: 'TBD', saveBy: '', closes: '' };
   }
   const year = iso.slice(0, 4);
+  /* '25th'. The headline already says the month, so it is named only when the
+     class runs into the next one (May 31st, then Jun. 1st). */
+  const sameMonth = days => at(days, { month: 'short' }) === at(0, { month: 'short' });
+  const brief = days => sameMonth(days) ? at(days, { day: 'numeric' })
+    : at(days, { month: 'short', day: 'numeric' }).replace(/^[A-Z][a-z]+/, '$&.');
   return {
+    month: at(0, { month: 'long' }),
+    year,
+    short0: brief(-1),
+    short1: brief(0),
+    short2: brief(1),
     dinner: at(-1, long),
     day1: at(0, long),
     day2: at(1, long),
@@ -909,8 +944,23 @@ function renderNashville(iso) {
     '<div class="t-row"><span class="t-time">' + time + '</span><h3>' + title + '</h3>' +
     (text ? '<p>' + text + '</p>' : '') + '</div>';
 
-  document.querySelector('#companyView .eyebrow').textContent = 'MRI Mondays';
-  set('metaDate', d.range);
+  document.querySelector('#companyView .eyebrow').textContent = 'Roof MRI Training';
+  /* The month leads. Signing up for the wrong month costs someone a trip. */
+  document.body.classList.add('mri');
+  const h1 = document.getElementById('heroCompany');
+  h1.innerHTML = '<span class="h-month' + (d.month.length > 7 ? ' long' : '') + '">' + (d.month || 'Date to be set') + '</span>';
+  let dates = document.getElementById('heroDates');
+  if (!dates) {
+    dates = document.createElement('p');
+    dates.id = 'heroDates';
+    dates.className = 'h-dates';
+    h1.after(dates);
+  }
+  const when = (date, hours) => '<span class="d-row"><span>' + date + '</span><span class="d-bar">|</span><span>' + hours + '</span></span> ';
+  dates.innerHTML = d.month ? when(d.short0, '6-9pm (optional)') + when(d.short1, '8-5:30') + when(d.short2, '8-1:30') : '';
+  document.getElementById('metaDate').parentElement.style.display = 'none';
+  document.querySelector('#before .sec-sub').textContent = 'Four things to knock out before class.';
+  document.getElementById('metaDate').innerHTML = d.range;
   if (!document.getElementById('metaLocation')) {
     const loc = document.createElement('div');
     loc.className = 'cell';
@@ -921,7 +971,7 @@ function renderNashville(iso) {
   document.getElementById('prepRoofs').innerHTML =
     '<h3>Book your travel</h3>' +
     '<p>You cover your flight, your hotel and your morning transportation to each day\'s location. Class starts at 8:00 AM on ' + d.day1 +
-    ' and wraps up by 1:30 PM on ' + d.day2 + '. Come in by the evening of ' + d.dinner + ' if you want to make the optional dinner.</p>';
+    ' and wraps up by 1:30 PM on ' + d.day2 + '. Come in by 6:00 PM on ' + d.dinner + ' if you want to make the optional dinner.</p>';
   document.getElementById('prepRoom').innerHTML =
     '<h3>Pack for class</h3>' +
     '<ul><li>Your Roof MRI Tramex kit. You can check it or carry it on.</li>' +
@@ -940,7 +990,7 @@ function renderNashville(iso) {
   set('daySub', 'Two days of class, plus an optional dinner the night before.');
   document.getElementById('dayTimeline').innerHTML =
     day(d.dinner + ' (optional)', 'ReDry facility') +
-    row('Evening', 'Dinner and a ReDry deep dive', 'BBQ and a chance to meet each other.') +
+    row('6:00 to 9:00 PM', 'Dinner and a ReDry deep dive', 'BBQ and a chance to meet each other.') +
     day(d.day1, 'ABC Supply off Elm Hill, Nashville') +
     row('8:00 to 8:30 AM', 'Breakfast', 'Fruit and pastries.') +
     row('8:30 AM to 12:30 PM', 'Classroom and equipment training',
@@ -1454,18 +1504,28 @@ if (WAIVER_PTK || (!IS_MONDAYS && location.hash === '#waiver')) openWaiverView()
 function applyTraining(t) {
   const date = String(t.training_date || '').slice(0, 10);
   const dateLabel = date
-    ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+    ? withEnding(new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))
     : '';
   document.title = 'Your Roof MRI Certification Training | ' + t.company;
   document.getElementById('heroCompany').textContent = t.company;
   /* Always assign. Guarding on truthiness would leave the placeholder (or, before
      this page was neutralized, another contractor's details) on screen for any
      training whose columns are empty. */
-  document.getElementById('metaDate').textContent = dateLabel || 'TBD';
+  document.getElementById('metaDate').innerHTML = dateLabel || 'TBD';
   document.getElementById('metaMeet').textContent = t.meet_location || 'TBD';
   if (t.format === 'nashville') {
     TRAINING_FORMAT = 'nashville';
     renderNashville(date);
+    const month = nashvilleDates(date).month;
+    document.title = (month ? month + ' ' : '') + 'MRI Training | ' + t.company;
+    let who = document.getElementById('heroFor');
+    if (!who) {
+      who = document.createElement('p');
+      who.id = 'heroFor';
+      who.className = 'h-for';
+      document.getElementById('heroDates').after(who);
+    }
+    who.textContent = t.company;
     if (!t.meet_location || t.meet_location === NASHVILLE_MEET_OLD) {
       document.getElementById('metaMeet').textContent = NASHVILLE_MEET;
     }
@@ -1474,9 +1534,15 @@ function applyTraining(t) {
   document.getElementById('metaPackage').textContent = t.package || 'TBD';
   document.getElementById('signHint').textContent =
     'Signed by an owner or officer authorized to bind ' + t.company + '.';
+  if (t.format === 'nashville' && date) {
+    const c = nashvilleDates(date);
+    const cls = document.createElement('b');
+    cls.innerHTML = 'You are signing for the ' + c.month + ' class: ' + c.day1 + ' and ' + c.day2 + ', ' + c.year + '. ';
+    document.getElementById('signHint').prepend(cls);
+  }
   document.getElementById('fCompany').value = t.company;
   document.getElementById('waiverMeta').textContent =
-    (t.company + ' · Training date ' + dateLabel + ' · ReDry LLC').toUpperCase();
+    (t.company + ' · Training date ' + dateLabel.replace(/<[^>]*>/g, '') + ' · ReDry LLC').toUpperCase();
   /* The agreement text lives in this page and the version is checked by the
      server at submit time. If the two ever drift, every signature would be
      rejected with no explanation, so stop here and say so plainly rather than
@@ -1537,23 +1603,33 @@ function showLoadError() {
   const anchor = document.getElementById('signCard') || document.getElementById('roster');
   if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(note, anchor);
 }
-/* Class is the last Monday of the month, starting January 25, 2027. The page
-   moves to the next class the day after the current one's Tuesday. */
+/* Class is the last Monday of the month, starting January 25, 2027.
+   /mondays-jan to /mondays-dec each hold that month's 2027 class. Plain
+   /mondays moves to the next class the day after the current one's Tuesday. */
+const MONDAYS_YEAR = 2027;
+const MONDAYS_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+function lastMonday(year, month) {
+  const d = new Date(year, month + 1, 0, 12);
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return d;
+}
+function isoDay(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
 const FIRST_MONDAYS_CLASS = '2027-01-25';
 function nextMondaysClass(today) {
-  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   for (let m = 0; ; m++) {
-    const d = new Date(today.getFullYear(), today.getMonth() + m + 1, 0, 12);
-    d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    const d = lastMonday(today.getFullYear(), today.getMonth() + m);
     const over = new Date(d);
     over.setDate(over.getDate() + 2);
-    if (iso(d) >= FIRST_MONDAYS_CLASS && iso(today) < iso(over)) return iso(d);
+    if (isoDay(d) >= FIRST_MONDAYS_CLASS && isoDay(today) < isoDay(over)) return isoDay(d);
   }
 }
 function showMondays() {
-  document.title = 'MRI Mondays | Roof MRI Certification Training';
-  document.getElementById('heroCompany').textContent = 'Roof MRI Certification Training';
-  renderNashville(nextMondaysClass(new Date()));
+  const month = mondaysMatch[1] ? mondaysMatch[1].toUpperCase() : '';
+  const classDay = month ? isoDay(lastMonday(MONDAYS_YEAR, MONDAYS_MONTHS.indexOf(month))) : nextMondaysClass(new Date());
+  document.title = 'MRI Training / ' + nashvilleDates(classDay).month;
+  renderNashville(classDay);
   document.getElementById('metaMeet').textContent = NASHVILLE_MEET;
   ['metaTrainer', 'metaPackage'].forEach(id => { document.getElementById(id).parentElement.style.display = 'none'; });
   document.querySelector('.lede').textContent =

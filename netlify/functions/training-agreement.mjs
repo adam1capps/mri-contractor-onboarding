@@ -2,6 +2,7 @@ import { getSql, json, clientMeta, publicHandler } from '../lib/db.mjs';
 import { termsVersion } from '../lib/terms.mjs';
 import { buildAgreementPdf } from '../lib/pdf.mjs';
 import { sendEmail, notifyRecipients } from '../lib/email.mjs';
+import { longDate } from '../lib/dates.mjs';
 
 const EMAIL_RE = /.+@.+\..+/;
 const MAX_SIG_BYTES = 2_000_000;
@@ -89,9 +90,7 @@ export default publicHandler(async (req, context) => {
       userAgent,
       termsVersion: version,
     });
-    const dateLabel = training.training_date
-      ? String(training.training_date).slice(0, 10)
-      : 'your scheduled date';
+    const dateLabel = longDate(training.training_date, 'your scheduled date');
     const pageLink = `${siteBase()}/training/${token}`;
     emailed = await sendEmail({
       to: signerEmail,

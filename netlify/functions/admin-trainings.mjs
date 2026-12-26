@@ -2,6 +2,7 @@ import { getSql, json } from '../lib/db.mjs';
 import { requireAdmin } from '../lib/adminauth.mjs';
 import { sendEmail } from '../lib/email.mjs';
 import { randomUUID } from 'node:crypto';
+import { longDate } from '../lib/dates.mjs';
 
 const EMAIL_RE = /.+@.+\..+/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -13,11 +14,7 @@ function siteBase() {
 }
 
 function dateLabelOf(trainingDate) {
-  const d = String(trainingDate || '').slice(0, 10);
-  if (!DATE_RE.test(d)) return 'a date to be confirmed';
-  return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
-  });
+  return longDate(trainingDate, 'a date to be confirmed');
 }
 
 /* One body for both the first invite and any resend, so a contractor who lost

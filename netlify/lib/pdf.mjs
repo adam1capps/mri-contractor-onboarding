@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { AGREEMENT_TITLE, agreementSections } from './terms.mjs';
+import { longDate } from './dates.mjs';
 
 /* Executed-agreement PDF. Brand rules carry over from the page: white
    background, navy and green as text only, never fills. Trebuchet is not a
@@ -89,7 +90,7 @@ export async function buildAgreementPdf(opts) {
   const t = opts.training;
   const metaPairs = [
     ['Client', t.company],
-    ['Training date', t.training_date ? String(t.training_date).slice(0, 10) : 'TBD'],
+    ['Training date', longDate(t.training_date, 'TBD')],
     ['Trainer', t.trainer || 'ReDry'],
     ['Package', t.package || ''],
     ['Format', t.format === 'nashville' ? 'MRI Mondays (Nashville)' : 'On site at client'],
