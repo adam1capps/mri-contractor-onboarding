@@ -81,6 +81,10 @@ on existing data are applied separately and reported, never fatal.
   the participants route (only where `waiver_signed_at is null`).
 - **Waiver page does not identify the participant.** It should look up the `ptk` server side
   and show their name, and block re-signing client side (the API is already idempotent).
+- **The signature box keeps strokes as points, not a picture** (`Pad` in `training/index.html`,
+  used by the agreement and the waiver). It takes over touches inside the box so the page
+  cannot scroll while someone signs, and it ignores the resize a phone fires when its
+  address bar slides away. Try any change to it with a finger on a real phone.
 - **Foreign keys have no `ON DELETE`,** so a training with signatures cannot be deleted
   without removing children first. Cancelling via the admin Status field is the intended
   path; a real delete needs the constraint changed first.
