@@ -62,6 +62,11 @@ export default publicHandler(async (req, context) => {
   if (name.length < 2 || !EMAIL_RE.test(email)) {
     return json({ error: 'participant name and a valid email are required' }, 400);
   }
+  /* The name is printed in an email from a ReDry address, and anyone can now
+     reach a roster by signing up on a month page. */
+  if (name.length > 100 || email.length > 200 || /https?:|www\.|:\/\//i.test(name)) {
+    return json({ error: 'enter the trainee\'s name in plain text, with no web links' }, 400);
+  }
 
   const [{ crew }] = await sql`
     select count(*)::int as crew from participants where training_id = ${training.id}`;
