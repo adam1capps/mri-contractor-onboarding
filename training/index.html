@@ -410,6 +410,18 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   .mri .h-dates .d-bar{opacity:.45;font-weight:400}
   .mri .h-dates:empty{display:none}
   .mri .h-for{font-size:clamp(17px,2.2vw,20px);font-weight:600;color:#ffffffd9;margin:-16px 0 24px}
+  /* Sign-up on the month pages: the month is as loud here as at the top. */
+  .hero-go{margin-top:26px;text-decoration:none;font-size:16px;padding:14px 28px}
+  .signup .s-month{font-size:clamp(30px,6vw,46px);letter-spacing:-.03em;line-height:1.08;margin-bottom:8px}
+  .signup .s-dates{font-size:clamp(17px,2.4vw,20px);font-weight:700;color:var(--navy);line-height:1.45;margin-bottom:10px}
+  .signup .s-line{font-size:15px;color:var(--gray-600);margin-bottom:6px}
+  .signup .hint{font-size:15px;color:var(--gray-600);margin-top:14px}
+  .signup .s-line a{color:var(--navy);font-weight:600}
+  .signup .btn.go{font-size:16px;padding:14px 28px}
+  .signup .sign-note{font-size:14px}
+  .signup .sign-note.bad{font-size:15px;font-weight:600;color:#B42318}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .practice{background:#fdf7e6;border:1px solid #f2c94c66;border-radius:12px;padding:14px 18px;margin-bottom:20px;font-size:15px;color:var(--gray-700)}
   @media (max-width:924px){.mri .site-inner{padding:15px 22px}}
   @media (max-width:560px){.mri .meta-card{padding:32px 24px 28px}}
   .foot-legal{font-size:11px;color:var(--gray-400);max-width:420px;line-height:1.5}
@@ -703,6 +715,8 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
         <div class="field"><label for="fEmail">Email</label><input id="fEmail" type="email" placeholder="you@company.com" autocomplete="email"><span class="field-error" id="fEmailError" hidden>Enter a valid email address, like you@company.com.</span></div>
       </div>
 
+      <div class="hp" aria-hidden="true"><label for="fExtra">Leave this empty</label><input id="fExtra" type="text" tabindex="-1" autocomplete="off"></div>
+
       <div class="consents">
         <label class="consent">
           <input type="checkbox" id="cEsign">
@@ -861,10 +875,19 @@ const termsVersion = () => (TRAINING_FORMAT === 'nashville' ? NASHVILLE_TERMS_VE
 const pathMatch = location.pathname.match(/^\/training\/([A-Za-z0-9][A-Za-z0-9-]*)(?:\/w\/([A-Za-z0-9][A-Za-z0-9-]*))?\/?$/);
 const qs = new URLSearchParams(location.search);
 /* /mondays is the public MRI Mondays page: the Nashville content with no
-   contractor on it. It has no training behind it, so nothing can be signed
-   there, and it is not the demo, which pretends to save. */
+   contractor on it. Signing there creates the training, then moves the
+   contractor to its own /training/{token} page. */
 const mondaysMatch = location.pathname.match(/^\/mondays(?:-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))?\/?$/i);
 const IS_MONDAYS = Boolean(mondaysMatch);
+const MONDAYS_YEAR = 2027;
+const MONDAYS_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const FIRST_MONDAYS_CLASS = '2027-01-25';
+/* The class this page signs people up for, and the only one it can. */
+const CLASS_DAY = !IS_MONDAYS ? '' : mondaysMatch[1]
+  ? isoDay(lastMonday(MONDAYS_YEAR, MONDAYS_MONTHS.indexOf(mondaysMatch[1].toUpperCase())))
+  : nextMondaysClass(new Date());
+/* Set once a sign-up on a preview site comes back unsaved. */
+let PRACTICE = false;
 const TRAINING_TOKEN = IS_MONDAYS ? 'mondays' : (pathMatch && pathMatch[1]) || qs.get('t') || 'demo-token';
 const WAIVER_PTK = IS_MONDAYS ? null : (pathMatch && pathMatch[2]) || qs.get('ptk');
 const IS_DEMO = TRAINING_TOKEN === 'demo-token';
@@ -1094,6 +1117,7 @@ class Pad {
 }
 
 /* ── Company agreement flow ────────────── */
+const fCompany = document.getElementById('fCompany');
 const fName  = document.getElementById('fName');
 const fTitle = document.getElementById('fTitle');
 const fEmail = document.getElementById('fEmail');
@@ -1118,7 +1142,7 @@ function setMode(m) {
 }
 
 document.getElementById('clearCompany').addEventListener('click', () => padCompany.clear());
-[fName, fTitle, fEmail, typedName].forEach(el => el.addEventListener('input', validate));
+[fCompany, fName, fTitle, fEmail, typedName].forEach(el => el.addEventListener('input', validate));
 [cEsign, cRead].forEach(el => el.addEventListener('change', validate));
 
 /* ── Draft persistence (this device, per training link) ──
@@ -1127,7 +1151,9 @@ document.getElementById('clearCompany').addEventListener('click', () => padCompa
    The signature itself is only legally executed when Sign is clicked;
    the server remains the source of truth (IP, user agent, timestamp are
    captured there at signing time). */
-const DRAFT_KEY = 'rmri:draft:' + TRAINING_TOKEN;
+/* A month page keeps its draft per class, so details and a signature started for
+   one month never reappear on another. */
+const DRAFT_KEY = 'rmri:draft:' + (IS_MONDAYS ? 'mondays:' + CLASS_DAY : TRAINING_TOKEN);
 const SIGNED_KEY = 'rmri:signed:' + TRAINING_TOKEN;
 const ROSTER_KEY = 'rmri:roster:' + TRAINING_TOKEN;
 /* A null key means "this state has nowhere safe to live" (the waiver preview,
@@ -1155,7 +1181,7 @@ function saveDraft() {
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => {
     store(DRAFT_KEY, {
-      n: fName.value, t: fTitle.value, e: fEmail.value,
+      n: fName.value, t: fTitle.value, e: fEmail.value, co: IS_MONDAYS ? fCompany.value : undefined,
       ce: cEsign.checked, cr: cRead.checked,
       mode: sigMode, typed: typedName.value,
       sig: padCompany.empty ? null : padCompany.data()
@@ -1163,11 +1189,12 @@ function saveDraft() {
   }, 400);
 }
 padCompany.onChange = () => { validate(); saveDraft(); };
-[fName, fTitle, fEmail, typedName].forEach(el => el.addEventListener('input', saveDraft));
+[fCompany, fName, fTitle, fEmail, typedName].forEach(el => el.addEventListener('input', saveDraft));
 [cEsign, cRead].forEach(el => el.addEventListener('change', saveDraft));
 (function restoreDraft() {
   const d = loadStored(DRAFT_KEY);
   if (!d) return;
+  if (IS_MONDAYS) fCompany.value = d.co || '';
   fName.value = d.n || '';
   fTitle.value = d.t || '';
   fEmail.value = d.e || '';
@@ -1194,17 +1221,20 @@ function hasSignature() {
   return sigMode === 'draw' ? !padCompany.empty : typedName.value.trim().length > 1;
 }
 function validate() {
-  const ok = fName.value.trim().length > 1 &&
+  const ok = (!IS_MONDAYS || fCompany.value.trim().length > 1) &&
+             fName.value.trim().length > 1 &&
              fTitle.value.trim().length > 1 &&
              /.+@.+\..+/.test(fEmail.value) &&
              cEsign.checked && cRead.checked &&
              hasSignature();
   btnSign.disabled = !ok;
+  signNote.classList.remove('bad');
   signNote.textContent = ok
     ? 'Ready. Clicking sign creates a legally binding electronic signature.'
     : 'Fill in your details, check both boxes, and sign to continue.';
 }
 
+const signLabel = () => (IS_MONDAYS ? 'Sign for ' + nashvilleDates(CLASS_DAY).month : 'Sign the Agreement');
 btnSign.addEventListener('click', async () => {
   btnSign.disabled = true;
   btnSign.textContent = 'Signing...';
@@ -1219,17 +1249,30 @@ btnSign.addEventListener('click', async () => {
     signed_at: new Date().toISOString()
     /* server adds: ip, user_agent; generates PDF; sends copy via email */
   };
-  const result = await submitAgreement(payload);
+  const result = IS_MONDAYS ? await submitSignup(payload) : await submitAgreement(payload);
   if (!result || result.ok === false) {
     /* Leave the draft in place so nothing they typed or drew is lost. */
     btnSign.disabled = false;
-    btnSign.textContent = 'Sign the Agreement';
-    signNote.textContent = 'We could not record your signature (' + (result && result.error || 'network error')
+    btnSign.textContent = signLabel();
+    signNote.textContent = result && result.final ? result.final
+      : 'We could not record your signature (' + (result && result.error || 'network error')
       + '). Nothing has been signed yet. Please try again, or email adam@re-dry.com.';
+    signNote.classList.add('bad');
     return;
   }
+  clearTimeout(draftTimer);
   store(DRAFT_KEY, null);
-  store(SIGNED_KEY, {
+  if (IS_MONDAYS && !result.preview) {
+    /* From here on it is an ordinary training with its own page. */
+    store('rmri:signed:' + result.token, {
+      signer: payload.signer_name, title: payload.signer_title,
+      when: new Date().toLocaleString(), version: termsVersion(), noMail: !result.emailed
+    });
+    location.replace('/training/' + result.token + '#executed');
+    return;
+  }
+  if (result.preview) showPractice(result);
+  if (!PRACTICE) store(SIGNED_KEY, {
     signer: payload.signer_name, title: payload.signer_title,
     when: new Date().toLocaleString(), version: termsVersion()
   });
@@ -1244,7 +1287,7 @@ btnSign.addEventListener('click', async () => {
   document.getElementById('signCard').style.display = 'none';
   document.getElementById('executed').classList.add('show');
   document.getElementById('roster').classList.add('show');
-  startRosterPolling();
+  if (!PRACTICE) startRosterPolling();
   document.getElementById('executed').scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
@@ -1260,8 +1303,9 @@ async function postJson(url, body) {
   });
   if (res.ok) return await res.json();
   let msg = 'HTTP ' + res.status;
-  try { const b = await res.json(); if (b && b.error) msg = b.error; } catch (e) {}
-  throw new Error(msg);
+  let answer = null;
+  try { answer = await res.json(); if (answer && answer.error) msg = answer.error; } catch (e) {}
+  throw Object.assign(new Error(msg), { answer });
 }
 
 async function submitAgreement(payload) {
@@ -1279,6 +1323,50 @@ async function submitAgreement(payload) {
     console.error('submitAgreement failed', err);
     return { ok: false, error: err.message };
   }
+}
+
+/* POST /api/mondays/signup. The server creates the training and the agreement
+   together and answers with the new page's token. There is no demo fallback:
+   anything short of a clean answer means nothing was signed. */
+async function submitSignup(payload) {
+  try {
+    return await postJson('/api/mondays/signup', {
+      class_date: CLASS_DAY,
+      company: fCompany.value.trim(),
+      signer_name: payload.signer_name,
+      signer_title: payload.signer_title,
+      signer_email: payload.signer_email,
+      consent_electronic: cEsign.checked,
+      consent_terms: cRead.checked,
+      sig_type: payload.sig_type,
+      sig_data: payload.sig_data,
+      terms_version: payload.terms_version,
+      extra: document.getElementById('fExtra').value,
+    });
+  } catch (err) {
+    console.error('submitSignup failed', err);
+    const a = err.answer || {};
+    /* These two are answers, not failures: trying again will not help. */
+    const final = a.duplicate
+      ? 'There is already a ' + nashvilleDates(CLASS_DAY).month + ' sign-up under this email. Use the private link in your email from Roof MRI, or email adam@re-dry.com and we\'ll resend it.'
+      : a.closed ? 'Nothing was signed: ' + a.error + '. Email adam@re-dry.com if you still want in.' : '';
+    return { ok: false, error: err.message, final };
+  }
+}
+/* A preview site signs for practice: nothing saved, nothing emailed, and the
+   PDF is handed over here instead. */
+function showPractice(result) {
+  PRACTICE = true;
+  roster = [];
+  const bytes = Uint8Array.from(atob(result.pdf), c => c.charCodeAt(0));
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  link.target = '_blank';
+  link.id = 'practicePdf';
+  link.textContent = 'Open the signed PDF';
+  const mail = document.querySelector('.exec-mail');
+  mail.textContent = 'This is a preview, so nothing was saved or emailed. On the real site the PDF goes to the signer\'s email. ';
+  mail.append(link);
 }
 
 /* ── Roster ────────────────────────────── */
@@ -1342,7 +1430,7 @@ document.getElementById('btnAddP').addEventListener('click', async () => {
   }
   const already = roster.some(r => r.waiver_token === added.waiver_token);
   if (!already) roster.push(added);
-  store(ROSTER_KEY, roster);
+  if (!PRACTICE) store(ROSTER_KEY, roster);
   renderRoster();
   pName.value = '';
   pEmail.value = '';
@@ -1354,6 +1442,7 @@ document.getElementById('btnAddP').addEventListener('click', async () => {
 async function addParticipant(p) {
   /* POST /api/training/:token/participants. The server generates the waiver
      token and emails the trainee their unique signing link. */
+  if (PRACTICE) return { name: p.name, email: p.email, waiver_token: 'preview-' + (roster.length + 1), signed: false };
   try {
     return (await postJson('/api/training/' + TRAINING_TOKEN + '/participants', p)).participant;
   } catch (err) {
@@ -1378,6 +1467,10 @@ function esc(s) {
   document.getElementById('rTitle').textContent = s.title;
   document.getElementById('rWhen').textContent = s.when;
   document.getElementById('rVersion').textContent = s.version;
+  if (s.noMail) {
+    document.querySelector('.exec-mail').textContent =
+      'Your agreement is signed, but we could not email your PDF copy. Email adam@re-dry.com and we\'ll send it. Next step: add your crew below so everyone can sign their field waiver before training day.';
+  }
   document.getElementById('signCard').style.display = 'none';
   document.getElementById('executed').classList.add('show');
   document.getElementById('roster').classList.add('show');
@@ -1417,7 +1510,7 @@ document.getElementById('backLink').addEventListener('click', e => {
   else document.body.classList.remove('show-waiver');
 });
 window.addEventListener('hashchange', () => {
-  if (!IS_MONDAYS && location.hash === '#waiver') openWaiverView();
+  if ((!IS_MONDAYS || PRACTICE) && location.hash === '#waiver') openWaiverView();
   else if (!WAIVER_PTK) document.body.classList.remove('show-waiver');
 });
 
@@ -1532,6 +1625,8 @@ function applyTraining(t) {
   }
   document.getElementById('metaTrainer').textContent = t.trainer || 'TBD';
   document.getElementById('metaPackage').textContent = t.package || 'TBD';
+  /* A month-page sign-up has no package on it. */
+  if (t.format === 'nashville' && !t.package) document.getElementById('metaPackage').parentElement.style.display = 'none';
   document.getElementById('signHint').textContent =
     'Signed by an owner or officer authorized to bind ' + t.company + '.';
   if (t.format === 'nashville' && date) {
@@ -1603,11 +1698,9 @@ function showLoadError() {
   const anchor = document.getElementById('signCard') || document.getElementById('roster');
   if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(note, anchor);
 }
-/* Class is the last Monday of the month, starting January 25, 2027.
+/* Class is the last Monday of the month, starting January 25th, 2027.
    /mondays-jan to /mondays-dec each hold that month's 2027 class. Plain
    /mondays moves to the next class the day after the current one's Tuesday. */
-const MONDAYS_YEAR = 2027;
-const MONDAYS_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 function lastMonday(year, month) {
   const d = new Date(year, month + 1, 0, 12);
   d.setDate(d.getDate() - (d.getDay() + 6) % 7);
@@ -1616,7 +1709,6 @@ function lastMonday(year, month) {
 function isoDay(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-const FIRST_MONDAYS_CLASS = '2027-01-25';
 function nextMondaysClass(today) {
   for (let m = 0; ; m++) {
     const d = lastMonday(today.getFullYear(), today.getMonth() + m);
@@ -1625,25 +1717,59 @@ function nextMondaysClass(today) {
     if (isoDay(d) >= FIRST_MONDAYS_CLASS && isoDay(today) < isoDay(over)) return isoDay(d);
   }
 }
+/* Sign-up stays open through the third day before class, by Nashville's
+   calendar. netlify/lib/mondays.mjs enforces the same cutoff. */
 function showMondays() {
-  const month = mondaysMatch[1] ? mondaysMatch[1].toUpperCase() : '';
-  const classDay = month ? isoDay(lastMonday(MONDAYS_YEAR, MONDAYS_MONTHS.indexOf(month))) : nextMondaysClass(new Date());
-  document.title = 'MRI Training / ' + nashvilleDates(classDay).month;
-  renderNashville(classDay);
-  document.getElementById('metaMeet').textContent = NASHVILLE_MEET;
-  ['metaTrainer', 'metaPackage'].forEach(id => { document.getElementById(id).parentElement.style.display = 'none'; });
+  const c = nashvilleDates(CLASS_DAY);
+  const el = id => document.getElementById(id);
+  document.title = 'MRI Training / ' + c.month;
+  renderNashville(CLASS_DAY);
+  el('metaMeet').textContent = NASHVILLE_MEET;
+  ['metaTrainer', 'metaPackage'].forEach(id => { el(id).parentElement.style.display = 'none'; });
   document.querySelector('.lede').textContent =
-    'Done right, this training pays for itself immediately by delivering real value to your clients. Everything you need is on this page: how to prepare, how the training runs, what happens after, and the agreement you\'ll sign.';
-  const crew = document.querySelector('#prepCrew p');
-  crew.textContent = 'Tell us exactly who is training. Every participant signs a short field waiver before we step on a roof. You\'ll add your crew on your own training page after you sign the agreement, and each person gets their own signing link.';
-  document.querySelector('#agreement .sec-sub').textContent = 'Read each section here, then sign on your own training page. This is what protects both of us.';
-  document.getElementById('signCard').style.display = 'none';
-  const note = document.createElement('div');
-  note.className = 'plain';
-  note.style.marginTop = '20px';
-  note.innerHTML = '<b>Ready to sign?</b> Use the private link in your booking email. It opens your own training page, where you sign the agreement and add your crew. '
-    + 'Can\'t find it? Email <a href="mailto:adam@re-dry.com">adam@re-dry.com</a> and we\'ll resend it.';
-  document.getElementById('signCard').after(note);
+    'Done right, this training pays for itself immediately by delivering real value to your clients. Everything you need is on this page: how to prepare, how the training runs, what happens after, and the agreement to sign.';
+  document.querySelector('#prepCrew p').textContent =
+    'Tell us exactly who is training. Every participant signs a short field waiver before we step on a roof. You\'ll add your crew right after you sign the agreement below, and each person gets their own signing link.';
+
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  const back = n => { const d = new Date(CLASS_DAY + 'T12:00:00'); d.setDate(d.getDate() - n); return isoDay(d); };
+  const card = el('signCard');
+  if (today > back(3)) {
+    card.style.display = 'none';
+    const note = document.createElement('div');
+    note.className = 'plain';
+    note.style.marginTop = '20px';
+    const next = MONDAYS_MONTHS[Number(CLASS_DAY.slice(5, 7))];
+    note.innerHTML = '<b>Sign-up for the ' + c.month + ' class is closed.</b> It closed ' + c.closes + '. ' +
+      (next ? '<a href="/mondays-' + next.toLowerCase() + '">See the next class</a>, or email ' : 'Email ') +
+      '<a href="mailto:adam@re-dry.com">adam@re-dry.com</a>. Already signed? Use the private link in your email.';
+    card.after(note);
+    return;
+  }
+
+  const go = document.createElement('a');
+  go.className = 'btn go hero-go';
+  go.href = '#signCard';
+  go.textContent = 'Sign up for ' + c.month;
+  document.querySelector('.lede').after(go);
+
+  card.classList.add('signup');
+  const h = card.querySelector('h3');
+  h.className = 's-month';
+  h.textContent = 'Sign up for ' + c.month;
+  h.insertAdjacentHTML('afterend',
+    '<p class="s-dates">' + c.day1 + ' and ' + c.day2 + ', ' + c.year + '</p>' +
+    '<p class="s-line">' + (today <= back(14) ? 'Two weeks ahead is best, by ' + c.saveBy + '. ' : '') +
+    'Sign-ups close ' + c.closes + '.</p>' +
+    '<p class="s-line">Already have a private link from us? Sign there instead.</p>');
+  if (/\.netlify\.app$/.test(location.hostname)) {
+    card.insertAdjacentHTML('afterbegin', '<p class="practice"><b>Preview.</b> Nothing you sign here is saved or emailed.</p>');
+  }
+  fCompany.readOnly = false;
+  fCompany.placeholder = 'Company name';
+  fCompany.autocomplete = 'organization';
+  btnSign.textContent = signLabel();
+  document.querySelector('.exec-head h3').textContent = 'Agreement signed for ' + c.month;
 }
 
 async function hydrateTraining() {
@@ -1654,6 +1780,8 @@ async function hydrateTraining() {
     if (res.status === 404) { location.replace('/404.html'); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     applyTraining(await res.json());
+    /* Fresh from signing on a month page. */
+    if (location.hash === '#executed') document.getElementById('executed').scrollIntoView({ block: 'center' });
   } catch (err) {
     console.warn('hydrateTraining failed', err);
     showLoadError();

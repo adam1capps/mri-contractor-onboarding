@@ -90,10 +90,18 @@ on existing data are applied separately and reported, never fatal.
   with the class Monday as the training date; the page works out Sunday, Tuesday and the
   sign-up dates from it. Street addresses are not on the page: the ABC Supply address is
   unconfirmed.
-- **`/mondays` is the public MRI Mondays page.** Same Nashville content with no contractor and
-  no signing; it shows the next last-Monday class, starting January 25, 2027.
+- **`/mondays` is the public MRI Mondays page.** Same Nashville content with no contractor on
+  it; it shows the next last-Monday class, starting January 25th, 2027.
   `/mondays-jan` to `/mondays-dec` are the same page fixed to that month's 2027 class
   (`MONDAYS_YEAR` in `training/index.html`).
+- **Contractors sign up on the month pages.** `POST /api/mondays/signup` creates the training
+  and its agreement in one statement, then the browser moves to the new `/training/{token}`
+  page for the crew waivers. Open through the third day before class (`netlify/lib/mondays.mjs`).
+  One sign-up per email per class; 5 a day per address and 40 a day overall. Signing is not
+  payment, and nothing here takes money.
+- **Deploy previews carry the live `DATABASE_URL` and `SENDGRID_API_KEY`.** The sign-up
+  function therefore writes and emails only on the production deploy; a preview runs the same
+  checks and returns the PDF without saving anything. Every other endpoint is live on a preview.
 - **MRI Mondays has its own agreement wording** in Sections 03, 05(d) and 08, signed under
   `NASHVILLE_TERMS_VERSION`. The text lives in `terms.mjs` and `training/index.html`;
   `npm test` fails if the two differ.
