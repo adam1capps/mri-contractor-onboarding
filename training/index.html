@@ -928,6 +928,9 @@ function ordinalEnding(n) {
 function withEnding(text) {
   return text.replace(/\b\d{1,2}(?!\d)/, n => n + '<sup>' + ordinalEnding(Number(n)) + '</sup>');
 }
+/* Classes whose date lines at the top name the weekday: 'Sun. 24th'. */
+const WEEKDAY_CLASSES = ['2027-01-25'];
+const DAY_NAMES = ['Sun.', 'Mon.', 'Tues.'];
 function nashvilleDates(iso) {
   const at = (days, opts) => {
     const d = new Date(iso + 'T12:00:00');
@@ -943,8 +946,9 @@ function nashvilleDates(iso) {
   /* '25th'. The headline already says the month, so it is named only when the
      class runs into the next one (May 31st, then Jun. 1st). */
   const sameMonth = days => at(days, { month: 'short' }) === at(0, { month: 'short' });
-  const brief = days => sameMonth(days) ? at(days, { day: 'numeric' })
-    : at(days, { month: 'short', day: 'numeric' }).replace(/^[A-Z][a-z]+/, '$&.');
+  const brief = days => (WEEKDAY_CLASSES.includes(iso) ? DAY_NAMES[days + 1] + ' ' : '')
+    + (sameMonth(days) ? at(days, { day: 'numeric' })
+      : at(days, { month: 'short', day: 'numeric' }).replace(/^[A-Z][a-z]+/, '$&.'));
   return {
     month: at(0, { month: 'long' }),
     year,
