@@ -412,6 +412,8 @@ DESIGN RULES (per Adam, Jul 2026: match the Roof MRI Connect app)
   .mri .h-dates .d-row{display:contents}
   .mri .h-dates .d-bar{opacity:.45;font-weight:400}
   .mri .h-dates:empty{display:none}
+  /* Lines that name the weekday are longer: keep each on one line on a small phone. */
+  @media (max-width:374px){.mri .h-dates.named{font-size:4.8vw}}
   .mri .h-for{font-size:clamp(17px,2.2vw,20px);font-weight:600;color:#ffffffd9;margin:-16px 0 24px}
   /* Sign-up on the month pages: the month is as loud here as at the top. */
   .hero-go{margin-top:26px;text-decoration:none;font-size:16px;padding:14px 28px}
@@ -928,6 +930,9 @@ function ordinalEnding(n) {
 function withEnding(text) {
   return text.replace(/\b\d{1,2}(?!\d)/, n => n + '<sup>' + ordinalEnding(Number(n)) + '</sup>');
 }
+/* Classes whose date lines at the top name the weekday: 'Sun. 24th'. */
+const WEEKDAY_CLASSES = ['2027-01-25'];
+const DAY_NAMES = ['Sun.', 'Mon.', 'Tues.'];
 function nashvilleDates(iso) {
   const at = (days, opts) => {
     const d = new Date(iso + 'T12:00:00');
@@ -943,8 +948,9 @@ function nashvilleDates(iso) {
   /* '25th'. The headline already says the month, so it is named only when the
      class runs into the next one (May 31st, then Jun. 1st). */
   const sameMonth = days => at(days, { month: 'short' }) === at(0, { month: 'short' });
-  const brief = days => sameMonth(days) ? at(days, { day: 'numeric' })
-    : at(days, { month: 'short', day: 'numeric' }).replace(/^[A-Z][a-z]+/, '$&.');
+  const brief = days => (WEEKDAY_CLASSES.includes(iso) ? DAY_NAMES[days + 1] + ' ' : '')
+    + (sameMonth(days) ? at(days, { day: 'numeric' })
+      : at(days, { month: 'short', day: 'numeric' }).replace(/^[A-Z][a-z]+/, '$&.'));
   return {
     month: at(0, { month: 'long' }),
     year,
@@ -983,6 +989,7 @@ function renderNashville(iso) {
     h1.after(dates);
   }
   const when = (date, hours) => '<span class="d-row"><span>' + date + '</span><span class="d-bar">|</span><span>' + hours + '</span></span> ';
+  dates.classList.toggle('named', WEEKDAY_CLASSES.includes(iso));
   dates.innerHTML = d.month ? when(d.short0, '6-9pm (optional)') + when(d.short1, '8-5:30') + when(d.short2, '8-1:30') : '';
   document.getElementById('metaDate').parentElement.style.display = 'none';
   document.querySelector('#before .sec-sub').textContent = 'Four things to knock out before class.';
